@@ -26,6 +26,7 @@ public class Complaint {
     @JoinColumn(name = "studentId", nullable = false)
     private Student student;
 
+
 //    @ManyToOne(fetch = FetchType.LAZY)
 //    @JoinColumn(name = "sessionId", nullable = false)
 //    private AttendanceSession attendanceSession;

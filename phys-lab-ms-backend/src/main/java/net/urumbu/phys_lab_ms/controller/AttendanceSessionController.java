@@ -49,4 +49,29 @@ public class AttendanceSessionController {
         AttendanceSessionDto session = sessionService.getSessionById(sessionId);
         return ResponseEntity.ok(session);
     }
+
+    // 4. LIST SESSIONS (optional filters: teacherId, batchId)
+    // URL: GET http://localhost:8080/api/sessions?teacherId=1
+    @GetMapping
+    public ResponseEntity<List<AttendanceSessionDto>> listSessions(
+            @RequestParam(required = false) Long teacherId,
+            @RequestParam(required = false) Long batchId) {
+
+        List<AttendanceSessionDto> sessions = sessionService.getSessions(teacherId, batchId);
+        return ResponseEntity.ok(sessions);
+    }
+
+    // DELETE a session (teacher action) - removes its attendance records as well
+    @DeleteMapping("/{sessionId}")
+    public ResponseEntity<Void> deleteSession(@PathVariable Long sessionId) {
+        sessionService.deleteSession(sessionId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{sessionId}/notify")
+    public ResponseEntity<Void> sendSessionReminders(@PathVariable Long sessionId) {
+        sessionService.sendSessionReminders(sessionId);
+        return ResponseEntity.ok().build();
+    }
+
 }

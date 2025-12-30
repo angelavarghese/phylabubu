@@ -15,4 +15,6 @@ public class StudentDto {
     private String studentName;
     private String usn;
     private Long batchId;
+    private Integer studentSet;
+    private String password; // Optional: used only for registration/updates
 }

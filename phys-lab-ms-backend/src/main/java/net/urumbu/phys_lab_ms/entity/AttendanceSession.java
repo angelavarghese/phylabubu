@@ -1,30 +1,29 @@
 package net.urumbu.phys_lab_ms.entity;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
+import lombok.Builder;
 import lombok.NoArgsConstructor;
-
+import lombok.AllArgsConstructor;
 import java.time.LocalDate;
+import java.time.LocalTime;
 
+@Entity
+@Table(name = "Attendance_Sessions")
 @Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Entity
-@Builder
-@Table(name = "Attendance_Sessions")
 public class AttendanceSession {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "sessionId")
     private Long sessionId;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "batchId", nullable = false)
+    
+    @ManyToOne
+    @JoinColumn(name = "batchId") // FK
     private Batch batch;
-
-    @Column(name = "sessionDate")
+    
     private LocalDate sessionDate;
+    private LocalTime startTime;
+    private LocalTime endTime;
 }

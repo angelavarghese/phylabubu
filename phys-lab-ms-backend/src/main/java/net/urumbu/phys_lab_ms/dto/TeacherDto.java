@@ -14,4 +14,5 @@ public class TeacherDto {
     private String teacherName;
     private String teacherEmail;
     private String dept;
+    private String password; // Optional: used only for registration/updates
 }

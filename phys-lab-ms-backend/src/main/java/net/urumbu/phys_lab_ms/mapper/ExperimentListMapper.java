@@ -12,6 +12,7 @@ public class ExperimentListMapper {
                 .videoLink(experimentList.getVideoLink())
                 .apparatusList(experimentList.getApparatusList())
                 .description(experimentList.getDescription())
+                .expSet(experimentList.getExpSet())
                 .build();
     }
 
@@ -23,6 +24,7 @@ public class ExperimentListMapper {
                 .videoLink(experimentDto.getVideoLink())
                 .apparatusList(experimentDto.getApparatusList())
                 .description(experimentDto.getDescription())
+                .expSet(experimentDto.getExpSet())
                 .build();
     }
 }

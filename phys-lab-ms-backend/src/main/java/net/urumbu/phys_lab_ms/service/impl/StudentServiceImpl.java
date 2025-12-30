@@ -73,6 +73,7 @@ public class StudentServiceImpl implements StudentService {
 
         student.setStudentName(updatedDto.getStudentName());
         student.setUsn(updatedDto.getUsn());
+        student.setStudentSet(updatedDto.getStudentSet());
         
 
         if (updatedDto.getBatchId() != null) {

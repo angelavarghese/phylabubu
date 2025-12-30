@@ -12,6 +12,7 @@ public class StudentMapper {
                 .studentName(student.getStudentName())
                 .studentEmail(student.getStudentEmail())
                 .usn(student.getUsn())
+                .studentSet(student.getStudentSet())
                 .batchId(student.getBatch() != null ? student.getBatch().getBatchId() : null)
                 .build();
     }
@@ -35,6 +36,8 @@ public class StudentMapper {
                 .studentName((studentDto.getStudentName()))
                 .studentEmail((studentDto.getStudentEmail()))
                 .usn(studentDto.getUsn())
+                .studentSet(studentDto.getStudentSet())
+                .password(studentDto.getPassword()) // May be null for bulk imports
                 .batch(batch)
                 .build();
     }

@@ -13,4 +13,5 @@ public class StaffDto {
     private Long staffId;
     private String staffName;
     private String staffEmail;
+    private String password; // Optional: used only for registration/updates
 }

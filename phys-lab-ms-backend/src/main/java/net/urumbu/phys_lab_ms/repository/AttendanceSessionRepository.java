@@ -1,6 +1,9 @@
 package net.urumbu.phys_lab_ms.repository;
 
+import net.urumbu.phys_lab_ms.entity.AttendanceSession;
 import org.springframework.data.jpa.repository.JpaRepository;
-import net.urumbu.phys_lab_ms.entity.*;
+import org.springframework.stereotype.Repository;
 
-public interface AttendanceSessionRepository extends JpaRepository<AttendanceSession, Long> {}
+@Repository
+public interface AttendanceSessionRepository extends JpaRepository<AttendanceSession, Long> {
+}

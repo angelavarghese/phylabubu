@@ -15,4 +15,5 @@ public class ExperimentListDto {
     private String description;
     private String videoLink;
     private String apparatusList;
+    private Integer expSet;
 }

@@ -2,30 +2,25 @@ package net.urumbu.phys_lab_ms.mapper;
 
 import net.urumbu.phys_lab_ms.dto.AttendanceSessionDto;
 import net.urumbu.phys_lab_ms.entity.AttendanceSession;
-import net.urumbu.phys_lab_ms.entity.Batch;
 
 public class AttendanceSessionMapper {
 
-    // --- MAPPING TO DTO (No change needed) ---
-    public static AttendanceSessionDto mapToDto(AttendanceSession aS) {
-        if (aS == null) return null;
+    public static AttendanceSessionDto mapToDto(AttendanceSession session) {
         return AttendanceSessionDto.builder()
-                .sessionId(aS.getSessionId())
-                .sessionDate(aS.getSessionDate())
-                .batchId(aS.getBatch().getBatchId())
+                .sessionId(session.getSessionId())
+                .batchId(session.getBatch() != null ? session.getBatch().getBatchId() : null)
+                .sessionDate(session.getSessionDate())
+                .startTime(session.getStartTime())
+                .endTime(session.getEndTime())
                 .build();
     }
 
-    // --- MAPPING TO ENTITY (FIXED: Removing FK object generation) ---
-    public static AttendanceSession mapToEntity(AttendanceSessionDto aSDto) {
-        if (aSDto == null) return null;
-
-        // BATCH FK LOGIC REMOVED! The Service Layer handles the lookup and setting.
-
+    public static AttendanceSession mapToEntity(AttendanceSessionDto sessionDto) {
         return AttendanceSession.builder()
-                .sessionId(aSDto.getSessionId())
-                .sessionDate(aSDto.getSessionDate())
-                // .batch(batch) <--- REMOVED FROM BUILDER
+                .sessionId(sessionDto.getSessionId())
+                .sessionDate(sessionDto.getSessionDate())
+                .startTime(sessionDto.getStartTime())
+                .endTime(sessionDto.getEndTime())
                 .build();
     }
 }

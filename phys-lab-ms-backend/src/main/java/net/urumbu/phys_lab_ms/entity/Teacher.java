@@ -15,12 +15,15 @@ public class Teacher {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "teacherId", nullable = false)
-    public long teacherId; // PK
+    public Long teacherId; // PK
     @Column(name = "teacherName", nullable = false)
     private String teacherName;
     @Column(name = "teacherEmail", nullable = false)
     private String teacherEmail; // PK
     @Column(name = "dept", nullable = false)
     private String dept;
+
+    @Column(name = "password")
+    private String password;
 
 }

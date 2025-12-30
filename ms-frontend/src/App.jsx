@@ -4,18 +4,21 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
-
 import LoginPage from './pages/Login';
-import { StudentDashboard, TeacherDashboard, AdminDashboard } from './pages/Dashboard';
+import { StudentDashboard, TeacherDashboard, AdminDashboard, StaffDashboard } from './pages/Dashboard';
 import StudentsList from './pages/Students';
 import ExperimentsList from './pages/Experiments';
 import ComplaintsList from './pages/Complaints';
 import RecordsPage from './pages/Records';
 import AttendancePage from './pages/Attendance';
-import BatchesPage from "./pages/Batches";
-import SessionsPage from "./pages/Sessions";
-
-
+import BatchesPage from './pages/Batches';
+import SessionsPage from './pages/Sessions';
+import TeacherAttendancePage from './pages/TeacherAttendance';
+import TeacherStudentsPage from './pages/TeacherStudents';
+import SessionAttendance from './pages/SessionAttendance';
+import SessionExperimentRecords from './pages/SessionExperimentRecords';
+import AssignExperiments from './pages/AssignExperiments';
+import OAuth2Callback from './pages/OAuth2Callback';
 
 function AppLayout({ children, currentView, setCurrentView, sidebarOpen, setSidebarOpen }) {
   return (
@@ -30,18 +33,36 @@ function AppLayout({ children, currentView, setCurrentView, sidebarOpen, setSide
 }
 
 function PrivateRoute({ children }) {
-  const { currentUser } = useAuth();
-  if (!currentUser) return <Navigate to="/login" replace />;
+  const { currentUser, loading } = useAuth();
+
+  if (loading) {
+    return <div className="flex items-center justify-center h-screen">Loading...</div>;
+  }
+
+  if (!currentUser) {
+    return <Navigate to="/login" replace />;
+  }
+
   return children;
 }
 
 function RoleDashboard() {
   const { currentUser } = useAuth();
+
   if (!currentUser) return null;
-  if (currentUser.role === 'student') return <StudentDashboard />;
-  if (currentUser.role === 'teacher') return <TeacherDashboard />;
-  if (currentUser.role === 'admin') return <AdminDashboard />;
-  return <div className="p-6">No dashboard for role.</div>;
+
+  switch (currentUser.role) {
+    case 'student':
+      return <StudentDashboard user={currentUser} />;
+    case 'teacher':
+      return <TeacherDashboard user={currentUser} />;
+    case 'staff':
+      return <StaffDashboard user={currentUser} />;
+    case 'admin':
+      return <AdminDashboard user={currentUser} />;
+    default:
+      return <div className="p-6">No dashboard available for role: {currentUser.role}</div>;
+  }
 }
 
 export default function AppRoot() {
@@ -53,12 +74,13 @@ export default function AppRoot() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage setCurrentView={setCurrentView} />} />
+          <Route path="/oauth2/callback" element={<OAuth2Callback />} />
 
           <Route path="/*" element={
             <PrivateRoute>
               <AppLayout
                 currentView={currentView}
-                setCurrentView={(v) => { setCurrentView(v); }}
+                setCurrentView={setCurrentView}
                 sidebarOpen={sidebarOpen}
                 setSidebarOpen={setSidebarOpen}
               >
@@ -67,16 +89,17 @@ export default function AppRoot() {
                   <Route path="/students" element={<StudentsList />} />
                   <Route path="/experiments" element={<ExperimentsList />} />
                   <Route path="/complaints" element={<ComplaintsList />} />
-
                   <Route path="/records" element={<RecordsPage />} />
                   <Route path="/attendance" element={<AttendancePage />} />
-
-                   <Route path="/batches" element={<BatchesPage />} />
+                  <Route path="/batches" element={<BatchesPage />} />
                   <Route path="/sessions" element={<SessionsPage />} />
 
-                 
-
-
+                  {/* Teacher routes */}
+                  <Route path="/teacher/attendance" element={<TeacherAttendancePage />} />
+                  <Route path="/teacher/students" element={<TeacherStudentsPage />} />
+                  <Route path="/session-attendance/:sessionId" element={<SessionAttendance />} />
+                  <Route path="/session-experiment-records/:sessionId" element={<SessionExperimentRecords />} />
+                  <Route path="/assign-experiments/:sessionId" element={<AssignExperiments />} />
 
                   <Route path="*" element={<div className="p-6">Coming soon</div>} />
                 </Routes>

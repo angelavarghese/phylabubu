@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 @Data
 @NoArgsConstructor
@@ -16,4 +17,6 @@ public class AttendanceSessionDto {
     private Long sessionId;
     private Long batchId;
     private LocalDate sessionDate;
+    private LocalTime startTime;
+    private LocalTime endTime;
 }

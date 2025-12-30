@@ -16,12 +16,22 @@ public class Student {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "studentId")
     private long studentId; // PK
+
     @Column(name = "studentName")
     private String studentName;
+
     @Column(name = "studentEmail")
     private String studentEmail; // PK
+
     @Column(name = "studentUsn")
     private String usn; // PK
+
+    @Column(name = "studentSet")
+    private Integer studentSet;
+
+    @Column(name = "password")
+    private String password;
+
     // add FK batch_id
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "batchId", nullable = false)

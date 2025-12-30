@@ -33,7 +33,13 @@ public class ExperimentRecord {
     private ExperimentList experimentList;
 
     @Column(name = "status")
-    private String status; // completed or pending
+    private String status; // COMPLETED or PENDING
+
+    @Column(name = "verified_by")
+    private Long verifiedBy;
+
+    @Column(name = "verified_at")
+    private java.time.LocalDateTime verifiedAt;
 
 
 }

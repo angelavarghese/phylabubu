@@ -11,8 +11,14 @@ public interface ExperimentRecordService {
     // NEW: Method for bulk creation/update
     List<ExperimentRecordDto> createBulkExperimentRecords(List<ExperimentRecordDto> recordsDto);
 
+    // Retrieve all records
+    List<ExperimentRecordDto> getAllExperimentRecords();
+
     // 2. Retrieves records for a given session or student (for reporting)
     List<ExperimentRecordDto> getRecordsBySessionId(Long sessionId);
+
+    // Retrieves records for a given student id
+    List<ExperimentRecordDto> getRecordsByStudentId(Long studentId);
 
     // 3. Gets a specific record by its composite ID
     ExperimentRecordDto getRecordByCompositeId(Long sessionId, Long studentId, Long expId);

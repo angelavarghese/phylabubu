@@ -1,6 +1,4 @@
 package net.urumbu.phys_lab_ms.repository;
-
+import net.urumbu.phys_lab_ms.entity.Batch;
 import org.springframework.data.jpa.repository.JpaRepository;
-import net.urumbu.phys_lab_ms.entity.*;
-
 public interface BatchRepository extends JpaRepository<Batch, Long> {}

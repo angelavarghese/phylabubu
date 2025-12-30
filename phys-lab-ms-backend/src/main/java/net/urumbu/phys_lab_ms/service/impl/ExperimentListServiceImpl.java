@@ -78,6 +78,7 @@ public class ExperimentListServiceImpl implements ExperimentListService {
         experiment.setDescription(updatedDto.getDescription());
         experiment.setExpName(updatedDto.getExpName());
         experiment.setVideoLink(updatedDto.getVideoLink());
+        experiment.setExpSet(updatedDto.getExpSet());
 
         ExperimentList saved = experimentListRepository.save(experiment);
         return ExperimentListMapper.mapToDto(saved);

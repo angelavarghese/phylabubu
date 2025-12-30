@@ -5,14 +5,16 @@ import net.urumbu.phys_lab_ms.entity.Batch;
 import net.urumbu.phys_lab_ms.entity.Teacher;
 
 public class BatchMapper {
+
     public static BatchDto mapToDto(Batch batch) {
         if (batch == null) return null;
 
+        // FIX: Call builder() statically on the Class, not an instance
         return BatchDto.builder()
                 .batchId(batch.getBatchId())
-                .branch(batch.getBranch())
-                .sem(batch.getSem())
                 .batchNo(batch.getBatchNo())
+                .branch(batch.getBranch())
+                // Safe check for the nested Teacher object
                 .teacherId(batch.getTeacher() != null ? batch.getTeacher().getTeacherId() : null)
                 .build();
     }
@@ -20,18 +22,20 @@ public class BatchMapper {
     public static Batch mapToEntity(BatchDto batchDto) {
         if (batchDto == null) return null;
 
-        Teacher teacher = null;
-        if(batchDto.getTeacherId() != null) {
-            teacher = new Teacher();
+        // Using Builder for the Entity as well for consistency
+        Batch batch = new Batch();
+        batch.setBatchId(batchDto.getBatchId());
+        batch.setBatchNo(batchDto.getBatchNo());
+        batch.setBranch(batchDto.getBranch());
+
+        // IMPORTANT: JPA usually requires a Teacher object, not just a Long ID.
+        // If your Batch entity has a 'private Teacher teacher' field:
+        if (batchDto.getTeacherId() != null) {
+            Teacher teacher = new Teacher();
             teacher.setTeacherId(batchDto.getTeacherId());
+            batch.setTeacher(teacher);
         }
 
-        return Batch.builder()
-                .batchId(batchDto.getBatchId())
-                .branch(batchDto.getBranch())
-                .sem(batchDto.getSem())
-                .batchNo(batchDto.getBatchNo())
-                .teacher(teacher)
-                .build();
+        return batch;
     }
 }

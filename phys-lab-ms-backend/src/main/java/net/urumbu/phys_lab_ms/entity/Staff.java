@@ -24,4 +24,7 @@ public class Staff {
 
     @Column(name = "staffEmail", nullable = false)
     private String staffEmail;
+
+    @Column(name = "password")
+    private String password;
 }

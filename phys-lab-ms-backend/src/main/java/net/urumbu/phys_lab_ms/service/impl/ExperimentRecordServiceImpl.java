@@ -7,14 +7,16 @@ import net.urumbu.phys_lab_ms.entity.ExperimentList;
 import net.urumbu.phys_lab_ms.entity.ExperimentRecord;
 import net.urumbu.phys_lab_ms.entity.ExperimentRecordId;
 import net.urumbu.phys_lab_ms.entity.Student;
+import net.urumbu.phys_lab_ms.entity.Batch;
 import net.urumbu.phys_lab_ms.exception.ResourceNotFoundException;
 import net.urumbu.phys_lab_ms.mapper.ExperimentRecordMapper;
 import net.urumbu.phys_lab_ms.repository.AttendanceSessionRepository;
 import net.urumbu.phys_lab_ms.repository.ExperimentListRepository;
 import net.urumbu.phys_lab_ms.repository.ExperimentRecordRepository;
 import net.urumbu.phys_lab_ms.repository.StudentRepository;
-import net.urumbu.phys_lab_ms.repository.AttendanceRecordRepository;
+import net.urumbu.phys_lab_ms.repository.BatchRepository;
 import net.urumbu.phys_lab_ms.service.ExperimentRecordService;
+import net.urumbu.phys_lab_ms.service.NotificationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional; // Import for transaction management
 
@@ -29,6 +31,8 @@ public class ExperimentRecordServiceImpl implements ExperimentRecordService {
     private final AttendanceSessionRepository sessionRepository;
     private final StudentRepository studentRepository;
     private final ExperimentListRepository experimentListRepository;
+    private final BatchRepository batchRepository;
+    private final NotificationService notificationService;
 
     /**
      * Creates a new Experiment Record or replaces an existing one (as the PK is unique).
@@ -81,7 +85,14 @@ public class ExperimentRecordServiceImpl implements ExperimentRecordService {
                 // Reuse the existing, robust single method for each DTO.
                 // This ensures full validation and correct composite key handling for every record.
                 .map(this::createExperimentRecord)
-                .collect(java.util.stream.Collectors.toList());
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<ExperimentRecordDto> getAllExperimentRecords() {
+        return recordRepository.findAll().stream()
+                .map(ExperimentRecordMapper::mapToDto)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -103,6 +114,15 @@ public class ExperimentRecordServiceImpl implements ExperimentRecordService {
             return List.of();
         }
 
+        return records.stream()
+                .map(ExperimentRecordMapper::mapToDto)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ExperimentRecordDto> getRecordsByStudentId(Long studentId) {
+        List<ExperimentRecord> records = recordRepository.findByIdStudentId(studentId);
         return records.stream()
                 .map(ExperimentRecordMapper::mapToDto)
                 .collect(Collectors.toList());
@@ -142,8 +162,55 @@ public class ExperimentRecordServiceImpl implements ExperimentRecordService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Cannot update: Experiment Record not found for IDs provided."));
 
-        // 3. Update only the status field
+        String oldStatus = existingRecord.getStatus();
+
+        // 3. Update the status field and optional verifier information
         existingRecord.setStatus(recordDto.getStatus());
+        if (recordDto.getVerifiedBy() != null) {
+            existingRecord.setVerifiedBy(recordDto.getVerifiedBy());
+        }
+        if (recordDto.getVerifiedAt() != null) {
+            String dateStr = recordDto.getVerifiedAt();
+            if (!dateStr.trim().isEmpty()) {
+                try {
+                    // Try parsing as OffsetDateTime (handles Z and offsets like +05:30)
+                    existingRecord.setVerifiedAt(java.time.OffsetDateTime.parse(dateStr).toLocalDateTime());
+                } catch (java.time.format.DateTimeParseException e) {
+                    // Fallback to LocalDateTime (no offset)
+                    try {
+                        existingRecord.setVerifiedAt(java.time.LocalDateTime.parse(dateStr));
+                    } catch (java.time.format.DateTimeParseException ex) {
+                        // Ignore invalid date format to prevent 500 error
+                    }
+                }
+            }
+        }
+
+        // Trigger Notification if status changed to COMPLETED
+        if ("COMPLETED".equals(recordDto.getStatus()) && !"COMPLETED".equals(oldStatus)) {
+            try {
+                AttendanceSession session = existingRecord.getAttendanceSession();
+                if (session != null && session.getBatch() != null) {
+                    Batch batch = session.getBatch();
+
+                    // FIX: Access teacherId through the Teacher entity relationship
+                    if (batch.getTeacher() != null && batch.getTeacher().getTeacherId() != null) {
+                        String msg = "Student " + existingRecord.getStudent().getStudentName() +
+                                " completed " + existingRecord.getExperimentList().getExpName();
+
+                        // Pass the actual ID from the teacher object
+                        notificationService.createNotification(
+                                batch.getTeacher().getTeacherId(),
+                                msg,
+                                "EXPERIMENT_COMPLETED"
+                        );
+                    }
+                }
+            } catch (Exception e) {
+                // Log error but don't fail the update
+                System.err.println("Failed to send notification: " + e.getMessage());
+            }
+        }
 
         // 4. Save and return
         ExperimentRecord updated = recordRepository.save(existingRecord);

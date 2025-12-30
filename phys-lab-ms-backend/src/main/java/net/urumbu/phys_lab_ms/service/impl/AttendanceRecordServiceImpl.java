@@ -54,4 +54,54 @@ public class AttendanceRecordServiceImpl implements AttendanceRecordService {
                 .map(AttendanceRecordMapper::mapToDto)
                 .collect(Collectors.toList());
     }
+
+    @Override
+    @Transactional
+    public List<AttendanceRecordDto> updateAttendanceRecords(List<AttendanceRecordDto> recordDtos) {
+        // Alias for updateAttendanceMarks
+        return updateAttendanceMarks(recordDtos);
+    }
+
+    @Override
+    public List<AttendanceRecordDto> getAttendanceRecordsByStudentId(Long studentId) {
+        List<AttendanceRecord> records = recordRepository.findByStudent_StudentId(studentId);
+        return records.stream()
+                .map(AttendanceRecordMapper::mapToDto)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<AttendanceRecordDto> getAttendanceRecordsBySessionId(Long sessionId) {
+        List<AttendanceRecord> records = recordRepository.findByAttendanceSession_SessionId(sessionId);
+        return records.stream()
+                .map(AttendanceRecordMapper::mapToDto)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<AttendanceRecordDto> getAllAttendanceRecords() {
+        List<AttendanceRecord> records = recordRepository.findAll();
+        return records.stream()
+                .map(AttendanceRecordMapper::mapToDto)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public void deleteAttendanceRecords(List<AttendanceRecordDto> recordDtos) {
+        if (recordDtos == null || recordDtos.isEmpty()) return;
+
+        List<AttendanceRecordId> ids = recordDtos.stream()
+                .filter(dto -> dto.getSessionId() != null && dto.getStudentId() != null)
+                .map(dto -> {
+                    AttendanceRecordId id = new AttendanceRecordId();
+                    id.setSessionId(dto.getSessionId());
+                    id.setStudentId(dto.getStudentId());
+                    return id;
+                })
+                .collect(Collectors.toList());
+
+        // Bulk delete by id
+        recordRepository.deleteAllById(ids);
+    }
 }

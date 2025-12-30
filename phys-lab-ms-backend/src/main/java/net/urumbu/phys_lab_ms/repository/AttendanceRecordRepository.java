@@ -8,4 +8,9 @@ import java.util.List;
 public interface AttendanceRecordRepository extends JpaRepository<AttendanceRecord, AttendanceRecordId> {
 
     List<AttendanceRecord> findByAttendanceSession(AttendanceSession attendanceSession);
+    
+    // Derived queries for service layer convenience
+    List<AttendanceRecord> findByStudent_StudentId(Long studentId);
+
+    List<AttendanceRecord> findByAttendanceSession_SessionId(Long sessionId);
 }

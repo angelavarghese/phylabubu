@@ -7,7 +7,7 @@ import net.urumbu.phys_lab_ms.entity.Teacher;
 import net.urumbu.phys_lab_ms.exception.ResourceNotFoundException;
 import net.urumbu.phys_lab_ms.mapper.BatchMapper;
 import net.urumbu.phys_lab_ms.repository.BatchRepository;
-import net.urumbu.phys_lab_ms.repository.TeacherRepository; // Required for FK lookup
+import net.urumbu.phys_lab_ms.repository.TeacherRepository;
 import net.urumbu.phys_lab_ms.service.BatchService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,89 +20,70 @@ import java.util.stream.Collectors;
 public class BatchServiceImpl implements BatchService {
 
     private final BatchRepository batchRepository;
-    private final TeacherRepository teacherRepository; // Dependency for FK lookup
-
-    @Override
-    public BatchDto createBatch(BatchDto batchDto) {
-
-        // 1. Foreign Key Lookup: Find the Teacher entity
-        Teacher teacher = teacherRepository.findById(batchDto.getTeacherId())
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Teacher ID not found: " + batchDto.getTeacherId()));
-
-        // 2. Map and set FK relationship
-        Batch batch = BatchMapper.mapToEntity(batchDto);
-        batch.setTeacher(teacher); // Assuming Batch entity has setTeacher()
-
-        // 3. Save
-        Batch saved = batchRepository.save(batch);
-        return BatchMapper.mapToDto(saved);
-    }
+    private final TeacherRepository teacherRepository;
 
     @Override
     @Transactional
-    public List<BatchDto> createBatches(List<BatchDto> batchDtos) {
-        List<Batch> entitiesToSave = batchDtos.stream()
-                .map(dto -> {
-                    Teacher teacher = teacherRepository.findById(dto.getTeacherId())
-                            .orElseThrow(() ->
-                                    new ResourceNotFoundException("Teacher ID not found: " + dto.getTeacherId()));
-                    Batch batch = BatchMapper.mapToEntity(dto);
-                    batch.setTeacher(teacher);
-                    return batch;
-                })
-                .toList();
+    public BatchDto createBatch(BatchDto batchDto) {
+        Batch batch = BatchMapper.mapToEntity(batchDto);
 
-        List<Batch> savedEntities = batchRepository.saveAll(entitiesToSave);
-        return savedEntities.stream()
-                .map(BatchMapper::mapToDto)
+        if (batchDto.getTeacherId() != null) {
+            Teacher teacher = teacherRepository.findById(batchDto.getTeacherId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Teacher not found with id: " + batchDto.getTeacherId()));
+            batch.setTeacher(teacher);
+        }
+
+        Batch savedBatch = batchRepository.save(batch);
+        return BatchMapper.mapToDto(savedBatch);
+    }
+
+    // Implementation for Bulk Add
+    @Override
+    @Transactional
+    public List<BatchDto> createBatches(List<BatchDto> batchDtos) {
+        return batchDtos.stream()
+                .map(this::createBatch)
                 .collect(Collectors.toList());
     }
 
     @Override
     public BatchDto getBatchById(Long batchId) {
         Batch batch = batchRepository.findById(batchId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Batch ID not found: " + batchId));
+                .orElseThrow(() -> new ResourceNotFoundException("Batch not found with id: " + batchId));
         return BatchMapper.mapToDto(batch);
     }
 
     @Override
     public List<BatchDto> getAllBatches() {
-        return batchRepository.findAll()
-                .stream()
+        return batchRepository.findAll().stream()
                 .map(BatchMapper::mapToDto)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public BatchDto updateBatch(Long batchId, BatchDto updatedDto) {
+    @Transactional
+    public BatchDto updateBatch(Long batchId, BatchDto batchDto) {
         Batch batch = batchRepository.findById(batchId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Batch ID not found: " + batchId));
+                .orElseThrow(() -> new ResourceNotFoundException("Batch not found with id: " + batchId));
 
-        // 1. Update core fields
-        batch.setBatchNo(updatedDto.getBatchNo());
-        batch.setBranch(updatedDto.getBranch());
-        batch.setSem(updatedDto.getSem());
+        batch.setBatchNo(batchDto.getBatchNo());
+        batch.setBranch(batchDto.getBranch());
 
-        // 2. Foreign Key Update: If teacherId is present in DTO, update the relationship
-        if (updatedDto.getTeacherId() != null) {
-            Teacher teacher = teacherRepository.findById(updatedDto.getTeacherId())
-                    .orElseThrow(() ->
-                            new ResourceNotFoundException("Teacher ID not found: " + updatedDto.getTeacherId()));
+        if (batchDto.getTeacherId() != null) {
+            Teacher teacher = teacherRepository.findById(batchDto.getTeacherId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Teacher not found with id: " + batchDto.getTeacherId()));
             batch.setTeacher(teacher);
         }
 
-        Batch saved = batchRepository.save(batch);
-        return BatchMapper.mapToDto(saved);
+        Batch updatedBatch = batchRepository.save(batch);
+        return BatchMapper.mapToDto(updatedBatch);
     }
 
     @Override
+    @Transactional
     public void deleteBatch(Long batchId) {
-        Batch batch = batchRepository.findById(batchId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Batch ID not found: " + batchId));
-        batchRepository.delete(batch);
+        batchRepository.findById(batchId)
+                .orElseThrow(() -> new ResourceNotFoundException("Batch not found with id: " + batchId));
+        batchRepository.deleteById(batchId);
     }
 }

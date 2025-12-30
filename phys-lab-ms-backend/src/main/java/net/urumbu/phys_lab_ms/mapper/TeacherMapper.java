@@ -27,6 +27,7 @@ public class TeacherMapper {
                 .teacherName(dto.getTeacherName())
                 .teacherEmail(dto.getTeacherEmail())
                 .dept(dto.getDept())
+                .password(dto.getPassword()) // May be null for bulk imports
                 .build();
     }
 }

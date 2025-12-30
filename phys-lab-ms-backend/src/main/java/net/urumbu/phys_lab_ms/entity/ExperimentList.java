@@ -29,4 +29,7 @@ public class ExperimentList {
 
     @Column(name = "apparatusList", columnDefinition = "text")
     private String apparatusList;
+
+    @Column(name = "expSet")
+    private Integer expSet;
 }

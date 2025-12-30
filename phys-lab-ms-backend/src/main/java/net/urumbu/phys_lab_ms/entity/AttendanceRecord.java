@@ -27,6 +27,7 @@ public class AttendanceRecord {
     @JoinColumn(name = "student_id", nullable = false, insertable = false, updatable = false)
     private Student student;
 
+
     @Column(nullable = false)
     private String status;
 }

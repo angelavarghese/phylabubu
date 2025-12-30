@@ -22,6 +22,7 @@ public class StaffMapper {
                 .staffId(dto.getStaffId())       // existing staff ID (if updating)
                 .staffName(dto.getStaffName())
                 .staffEmail(dto.getStaffEmail())
+                .password(dto.getPassword()) // May be null for bulk imports
                 .build();
     }
 }

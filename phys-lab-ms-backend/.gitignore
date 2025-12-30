@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### client secret
+client_secret_physlab.json
