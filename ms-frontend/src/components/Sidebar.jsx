@@ -18,6 +18,7 @@ export default function Sidebar({ sidebarOpen }) {
       { icon: BookOpen, label: 'Experiments', path: '/experiments' },
       { icon: FileText, label: 'My Records', path: '/records' },
       { icon: Calendar, label: 'Attendance', path: '/attendance' },
+      { icon: Calendar, label: 'Calendar', path: '/calendar' },
       { icon: AlertCircle, label: 'Complaints', path: '/complaints' },
     ],
     teacher: [
@@ -25,14 +26,17 @@ export default function Sidebar({ sidebarOpen }) {
       { icon: Users, label: 'My Students', path: '/teacher/students' },
       { icon: Calendar, label: 'Mark Attendance', path: '/teacher/attendance' },
       { icon: Calendar, label: 'Sessions', path: '/sessions' },
+      { icon: Calendar, label: 'Calendar', path: '/calendar' },
       { icon: FileText, label: 'Review Records', path: '/records' },
       { icon: BookOpen, label: 'Experiments', path: '/experiments' },
+      { icon: FileText, label: 'Reports', path: '/reports' },
     ],
     staff: [
       { icon: Home, label: 'Dashboard', path: '/' },
       { icon: Users, label: 'Students', path: '/students' },
       { icon: Users, label: 'Teachers', path: '/teachers' },
       { icon: ClipboardList, label: 'Batches', path: '/batches' },
+      { icon: Calendar, label: 'Calendar', path: '/calendar' },
       { icon: AlertCircle, label: 'Complaints', path: '/complaints' },
       { icon: FileText, label: 'Reports', path: '/reports' },
     ],
@@ -83,8 +87,11 @@ export default function Sidebar({ sidebarOpen }) {
       <div className="p-6">
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center">
-            <BookOpen className="w-8 h-8 mr-2" />
-            <h2 className="text-xl font-bold">Lab System</h2>
+            <img src="/rvce-logo.jpeg" alt="Logo" className="h-8 mr-2 rounded bg-white p-0.5" />
+            <div>
+              <h2 className="text-sm font-bold leading-tight">Physics Lab</h2>
+              <p className="text-xs text-indigo-300">Management</p>
+            </div>
           </div>
         </div>
 

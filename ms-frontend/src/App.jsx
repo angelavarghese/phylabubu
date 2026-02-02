@@ -19,6 +19,8 @@ import SessionAttendance from './pages/SessionAttendance';
 import SessionExperimentRecords from './pages/SessionExperimentRecords';
 import AssignExperiments from './pages/AssignExperiments';
 import OAuth2Callback from './pages/OAuth2Callback';
+import Calendar from './pages/Calendar';
+import Reports from './pages/Reports';
 
 function AppLayout({ children, currentView, setCurrentView, sidebarOpen, setSidebarOpen }) {
   return (
@@ -93,6 +95,8 @@ export default function AppRoot() {
                   <Route path="/attendance" element={<AttendancePage />} />
                   <Route path="/batches" element={<BatchesPage />} />
                   <Route path="/sessions" element={<SessionsPage />} />
+                  <Route path="/calendar" element={<Calendar />} />
+                  <Route path="/reports" element={<Reports />} />
 
                   {/* Teacher routes */}
                   <Route path="/teacher/attendance" element={<TeacherAttendancePage />} />

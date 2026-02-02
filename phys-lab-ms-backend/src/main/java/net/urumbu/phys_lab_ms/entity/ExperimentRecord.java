@@ -35,6 +35,9 @@ public class ExperimentRecord {
     @Column(name = "status")
     private String status; // COMPLETED or PENDING
 
+    @Column(name = "score")
+    private Integer score; // Score given by teacher (e.g., 0-30)
+
     @Column(name = "verified_by")
     private Long verifiedBy;
 

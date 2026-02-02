@@ -14,6 +14,7 @@ public class ExperimentRecordMapper {
                 .status(eR.getStatus())
                 .expId(eR.getExperimentList().getExpId())
                 .studentId(eR.getStudent().getStudentId())
+                .score(eR.getScore())
                 .verifiedBy(eR.getVerifiedBy())
                 .verifiedAt(eR.getVerifiedAt() != null ? eR.getVerifiedAt().toString() : null)
                 .build();
@@ -45,6 +46,7 @@ public class ExperimentRecordMapper {
                 .student(student)
                 .experimentList(experimentList)
                 .attendanceSession(aS)
+            .score(erDto.getScore())
             .verifiedBy(erDto.getVerifiedBy())
             .verifiedAt(erDto.getVerifiedAt() != null ? java.time.LocalDateTime.parse(erDto.getVerifiedAt()) : null)
                 .build();

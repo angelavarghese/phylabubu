@@ -14,6 +14,7 @@ public class ExperimentRecordDto {
     private Long studentId;
     private Long expId;
     private String status;
+    private Integer score;
     private Long verifiedBy;
     private String verifiedAt;
 }

@@ -1,6 +1,6 @@
 // src/pages/Dashboard.jsx
 import React, { useEffect, useState } from 'react';
-import { Calendar, FileText, AlertCircle, Users, ClipboardList, ArrowRight, Clock, CheckCircle } from 'lucide-react';
+import { Calendar, FileText, AlertCircle, Users, ClipboardList, ArrowRight, Clock, CheckCircle, Award } from 'lucide-react';
 import useDashboard from '../hooks/useDashboard';
 import apiClient from '../api/client';
 import { useNavigate } from 'react-router-dom';
@@ -11,7 +11,13 @@ export function StudentDashboard({ user }) {
     pendingRecords: 0,
     upcomingSessions: 0,
     openComplaints: 0,
-    nextExperiment: null
+    nextExperiment: null,
+    attendancePercentage: 0,
+    totalSessions: 0,
+    presentCount: 0,
+    totalScore: 0,
+    averageScore: 0,
+    verifiedCount: 0
   });
   const [loading, setLoading] = useState(true);
 
@@ -24,10 +30,12 @@ export function StudentDashboard({ user }) {
         const student = studentRes.data;
         const batchId = student.batchId || student.batch?.batchId;
 
-        const [recordsRes, sessionsRes, complaintsRes] = await Promise.all([
+        const [recordsRes, sessionsRes, complaintsRes, attendanceRes, scoreRes] = await Promise.all([
           apiClient.get(`/experiment-records?studentId=${user.id}`),
           batchId ? apiClient.get(`/sessions?batchId=${batchId}`) : Promise.resolve({ data: [] }),
-          apiClient.get('/complaints')
+          apiClient.get('/complaints'),
+          apiClient.get(`/students/${user.id}/attendance-percentage`),
+          apiClient.get(`/students/${user.id}/total-score`)
         ]);
 
         const records = recordsRes.data || [];
@@ -44,7 +52,28 @@ export function StudentDashboard({ user }) {
         const complaints = complaintsRes.data || [];
         const openComplaints = complaints.filter(c => c.studentId === user.id && c.status !== 'resolved').length;
 
-        setStats({ pendingRecords, upcomingSessions, openComplaints, nextExperiment });
+        const attendanceData = attendanceRes.data || {};
+        const attendancePercentage = attendanceData.attendancePercentage || 0;
+        const totalSessions = attendanceData.totalSessions || 0;
+        const presentCount = attendanceData.presentCount || 0;
+
+        const scoreData = scoreRes.data || {};
+        const totalScore = scoreData.totalScore || 0;
+        const averageScore = scoreData.averageScore || 0;
+        const verifiedCount = scoreData.verifiedCount || 0;
+
+        setStats({ 
+          pendingRecords, 
+          upcomingSessions, 
+          openComplaints, 
+          nextExperiment,
+          attendancePercentage,
+          totalSessions,
+          presentCount,
+          totalScore,
+          averageScore,
+          verifiedCount
+        });
       } catch (e) {
         console.error("Failed to fetch student stats", e);
       } finally {
@@ -56,7 +85,7 @@ export function StudentDashboard({ user }) {
 
   return (
     <div className="p-6">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
         <div className="bg-white p-6 rounded-lg shadow">
           <div className="flex items-center justify-between">
             <div>
@@ -78,6 +107,30 @@ export function StudentDashboard({ user }) {
               <p className="text-3xl font-bold text-green-600">{loading ? '—' : stats.upcomingSessions}</p>
             </div>
             <Calendar className="w-12 h-12 text-green-600 opacity-20" />
+          </div>
+        </div>
+        <div className="bg-white p-6 rounded-lg shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-gray-600 text-sm">Attendance</p>
+              <p className="text-3xl font-bold text-blue-600">{loading ? '—' : `${stats.attendancePercentage}%`}</p>
+              <p className="text-xs text-gray-500 mt-1">
+                {stats.presentCount}/{stats.totalSessions} sessions
+              </p>
+            </div>
+            <CheckCircle className="w-12 h-12 text-blue-600 opacity-20" />
+          </div>
+        </div>
+        <div className="bg-white p-6 rounded-lg shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-gray-600 text-sm">Total Score</p>
+              <p className="text-3xl font-bold text-purple-600">{loading ? '—' : stats.totalScore}</p>
+              <p className="text-xs text-gray-500 mt-1">
+                Avg: {stats.averageScore} ({stats.verifiedCount} verified)
+              </p>
+            </div>
+            <Award className="w-12 h-12 text-purple-600 opacity-20" />
           </div>
         </div>
         <div className="bg-white p-6 rounded-lg shadow">

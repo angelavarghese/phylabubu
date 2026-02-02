@@ -31,6 +31,9 @@ export default function OAuth2Callback() {
       }
 
       try {
+        // Set token in localStorage FIRST so apiClient can use it
+        localStorage.setItem('token', `Bearer ${token}`);
+        
         let user = {
           role,
           name,
@@ -40,24 +43,29 @@ export default function OAuth2Callback() {
 
         // Fetch additional data for teacher (batches)
         if (role === 'teacher') {
-          const batchesResp = await apiClient.get('/batches');
-          const myBatches = (batchesResp.data || []).filter(b =>
-            String(b.teacherId) === String(id)
-          );
-          user.batches = myBatches;
+          try {
+            const batchesResp = await apiClient.get('/batches');
+            const myBatches = (batchesResp.data || []).filter(b =>
+              String(b.teacherId) === String(id)
+            );
+            user.batches = myBatches;
+          } catch (err) {
+            console.warn('Failed to fetch batches:', err);
+          }
         }
 
         // Fetch additional data for student (batchId)
         if (role === 'student') {
-          const studentResp = await apiClient.get(`/students/${id}`);
-          user.batchId = studentResp.data.batchId;
+          try {
+            const studentResp = await apiClient.get(`/students/${id}`);
+            user.batchId = studentResp.data.batchId;
+          } catch (err) {
+            console.warn('Failed to fetch student batch:', err);
+          }
         }
 
-        // Set token in localStorage for API requests
-        localStorage.setItem('token', `Bearer ${token}`);
-
         login(user);
-        navigate('/dashboard');
+        navigate('/');
       } catch (err) {
         console.error('OAuth callback error:', err);
         alert('Failed to complete OAuth login');

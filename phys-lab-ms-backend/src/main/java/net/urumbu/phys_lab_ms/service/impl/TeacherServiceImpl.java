@@ -63,8 +63,4 @@ public class TeacherServiceImpl implements TeacherService {
                         new ResourceNotFoundException("Teacher ID not found: " + teacherId));
         teacherRepository.delete(teacher);
     }
-
-    // NOTE: If you later decide to implement a method like
-    // getTeachersByDept(String deptName), you would need to add a
-    // findByDept(String dept) method to your TeacherRepository.
 }

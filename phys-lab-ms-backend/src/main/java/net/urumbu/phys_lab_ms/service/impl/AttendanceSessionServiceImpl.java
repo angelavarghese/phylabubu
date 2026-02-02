@@ -115,7 +115,7 @@ public class AttendanceSessionServiceImpl implements AttendanceSessionService {
 
             return assignedExps.stream().map(exp -> new ExperimentRecord(
                     new ExperimentRecordId(savedSession.getSessionId(), s.getStudentId(), exp.getExpId()),
-                    savedSession, s, exp, "PENDING", null, null));
+                    savedSession, s, exp, "PENDING", null, null, null));
         }).collect(Collectors.toList());
 
         experimentRecordRepository.saveAll(experimentRecords);

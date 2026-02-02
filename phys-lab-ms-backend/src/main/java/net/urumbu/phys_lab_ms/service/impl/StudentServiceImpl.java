@@ -2,16 +2,22 @@ package net.urumbu.phys_lab_ms.service.impl;
 
 import lombok.AllArgsConstructor;
 import net.urumbu.phys_lab_ms.dto.StudentDto;
+import net.urumbu.phys_lab_ms.entity.AttendanceRecord;
 import net.urumbu.phys_lab_ms.entity.Batch;
+import net.urumbu.phys_lab_ms.entity.ExperimentRecord;
 import net.urumbu.phys_lab_ms.entity.Student;
 import net.urumbu.phys_lab_ms.exception.ResourceNotFoundException;
 import net.urumbu.phys_lab_ms.mapper.StudentMapper;
+import net.urumbu.phys_lab_ms.repository.AttendanceRecordRepository;
 import net.urumbu.phys_lab_ms.repository.BatchRepository;
+import net.urumbu.phys_lab_ms.repository.ExperimentRecordRepository;
 import net.urumbu.phys_lab_ms.repository.StudentRepository;
 import net.urumbu.phys_lab_ms.service.StudentService;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -20,6 +26,8 @@ public class StudentServiceImpl implements StudentService {
 
     private final StudentRepository studentRepository;
     private final BatchRepository batchRepository;
+    private final AttendanceRecordRepository attendanceRecordRepository;
+    private final ExperimentRecordRepository experimentRecordRepository;
 
     @Override
     public StudentDto createStudent(StudentDto studentDto) {
@@ -93,5 +101,70 @@ public class StudentServiceImpl implements StudentService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Student ID not found: " + studentId));
         studentRepository.delete(student);
+    }
+    
+    @Override
+    public Map<String, Object> getAttendancePercentage(Long studentId) {
+        // Verify student exists
+        studentRepository.findById(studentId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Student ID not found: " + studentId));
+        
+        // Get all attendance records for this student
+        List<AttendanceRecord> records = attendanceRecordRepository.findByStudent_StudentId(studentId);
+        
+        long totalSessions = records.size();
+        long presentCount = records.stream()
+                .filter(record -> "PRESENT".equalsIgnoreCase(record.getStatus()))
+                .count();
+        long absentCount = records.stream()
+                .filter(record -> "ABSENT".equalsIgnoreCase(record.getStatus()))
+                .count();
+        
+        double percentage = totalSessions > 0 ? (presentCount * 100.0) / totalSessions : 0.0;
+        
+        Map<String, Object> result = new HashMap<>();
+        result.put("totalSessions", totalSessions);
+        result.put("presentCount", presentCount);
+        result.put("absentCount", absentCount);
+        result.put("attendancePercentage", Math.round(percentage * 100.0) / 100.0);
+        
+        return result;
+    }
+    
+    @Override
+    public Map<String, Object> getTotalScore(Long studentId) {
+        // Verify student exists
+        studentRepository.findById(studentId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Student ID not found: " + studentId));
+        
+        // Get all experiment records for this student
+        List<ExperimentRecord> records = experimentRecordRepository.findByIdStudentId(studentId);
+        
+        long totalExperiments = records.size();
+        long verifiedCount = records.stream()
+                .filter(record -> "VERIFIED".equalsIgnoreCase(record.getStatus()))
+                .count();
+        
+        int totalScore = records.stream()
+                .filter(record -> record.getScore() != null)
+                .mapToInt(ExperimentRecord::getScore)
+                .sum();
+        
+        double averageScore = verifiedCount > 0 ? 
+            records.stream()
+                .filter(record -> "VERIFIED".equalsIgnoreCase(record.getStatus()) && record.getScore() != null)
+                .mapToInt(ExperimentRecord::getScore)
+                .average()
+                .orElse(0.0) : 0.0;
+        
+        Map<String, Object> result = new HashMap<>();
+        result.put("totalExperiments", totalExperiments);
+        result.put("verifiedCount", verifiedCount);
+        result.put("totalScore", totalScore);
+        result.put("averageScore", Math.round(averageScore * 100.0) / 100.0);
+        
+        return result;
     }
 }

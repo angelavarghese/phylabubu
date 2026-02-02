@@ -1,7 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
   <component name="ChangeListManager">
-    <list default="true" id="92ef3f29-9f27-49ab-90b6-9052ff42dccf" name="Changes" comment="" />
+    <list default="true" id="92ef3f29-9f27-49ab-90b6-9052ff42dccf" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/ms-frontend/src/App.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/ms-frontend/src/App.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ms-frontend/src/components/Header.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/ms-frontend/src/components/Header.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ms-frontend/src/components/Sidebar.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/ms-frontend/src/components/Sidebar.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ms-frontend/src/pages/Login.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/ms-frontend/src/pages/Login.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ms-frontend/src/pages/OAuth2Callback.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/ms-frontend/src/pages/OAuth2Callback.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/phys-lab-ms-backend/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/phys-lab-ms-backend/pom.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/phys-lab-ms-backend/src/main/java/net/urumbu/phys_lab_ms/config/OAuth2LoginSuccessHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/phys-lab-ms-backend/src/main/java/net/urumbu/phys_lab_ms/config/OAuth2LoginSuccessHandler.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/phys-lab-ms-backend/src/main/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/phys-lab-ms-backend/src/main/resources/application.properties" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -22,6 +34,7 @@
   "keyToString": {
     "ModuleVcsDetector.initialDetectionPerformed": "true",
     "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
     "git-widget-placeholder": "master",
     "kotlin-language-version-configured": "true"
   }

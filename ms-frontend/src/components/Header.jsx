@@ -78,6 +78,7 @@ export default function Header({ sidebarOpen, setSidebarOpen, currentView }) {
         <button onClick={() => setSidebarOpen(!sidebarOpen)} className="mr-4">
           {sidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
+        <img src="/rvce-logo.jpeg" alt="Logo" className="h-8 mr-3 bg-white rounded p-0.5" />
         <h1 className="text-2xl font-bold text-gray-800 capitalize">{currentView}</h1>
       </div>
       <div className="flex items-center gap-4">

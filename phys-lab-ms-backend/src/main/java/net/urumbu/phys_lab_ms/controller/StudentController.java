@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @AllArgsConstructor
@@ -72,5 +73,19 @@ public class StudentController {
     public ResponseEntity<String> deleteStudent(@PathVariable Long id) {
         studentService.deleteStudent(id);
         return ResponseEntity.ok("Student deleted successfully.");
+    }
+    
+    // Get attendance percentage for a student
+    @GetMapping("/{id}/attendance-percentage")
+    public ResponseEntity<Map<String, Object>> getAttendancePercentage(@PathVariable("id") Long studentId) {
+        Map<String, Object> attendanceStats = studentService.getAttendancePercentage(studentId);
+        return ResponseEntity.ok(attendanceStats);
+    }
+    
+    // Get total score for a student
+    @GetMapping("/{id}/total-score")
+    public ResponseEntity<Map<String, Object>> getTotalScore(@PathVariable("id") Long studentId) {
+        Map<String, Object> scoreStats = studentService.getTotalScore(studentId);
+        return ResponseEntity.ok(scoreStats);
     }
 }
