@@ -1,11 +1,27 @@
 // src/pages/TeacherStudents.jsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Users, Loader, AlertCircle } from 'lucide-react';
-import { useTeacherStudents } from '../hooks/useStudents';
+import axios from 'axios';
 
 export default function TeacherStudents() {
-  const [batchId, setBatchId] = useState('');
-  const { students, loading, error } = useTeacherStudents(batchId ? parseInt(batchId) : null);
+  const [teachers, setTeachers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchTeachers = async () => {
+      try {
+        const response = await axios.get('/api/teachers');
+        setTeachers(response.data);
+      } catch (err) {
+        setError(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTeachers();
+  }, []);
 
   return (
     <div className="p-6">
@@ -13,6 +29,22 @@ export default function TeacherStudents() {
         <Users className="w-6 h-6 text-indigo-600" />
         My Students
       </h1>
+
+      {/* New Section for Teachers */}
+      <h2 className="text-xl font-semibold mb-4">Teachers</h2>
+      {loading ? (
+        <Loader className="w-6 h-6" />
+      ) : error ? (
+        <AlertCircle className="w-6 h-6 text-red-600" />
+      ) : (
+        <ul className="list-disc pl-5">
+          {teachers.map((teacher) => (
+            <li key={teacher.id} className="mb-2">
+              {teacher.name} - {teacher.dept}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {/* Filter by Batch */}
       <div className="bg-white rounded-lg shadow p-6 mb-6">

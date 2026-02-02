@@ -7,6 +7,7 @@ import Sidebar from './components/Sidebar';
 import LoginPage from './pages/Login';
 import { StudentDashboard, TeacherDashboard, AdminDashboard, StaffDashboard } from './pages/Dashboard';
 import StudentsList from './pages/Students';
+import TeachersPage from './pages/Teachers';
 import ExperimentsList from './pages/Experiments';
 import ComplaintsList from './pages/Complaints';
 import RecordsPage from './pages/Records';
@@ -89,6 +90,7 @@ export default function AppRoot() {
                 <Routes>
                   <Route path="/" element={<RoleDashboard />} />
                   <Route path="/students" element={<StudentsList />} />
+                  <Route path="/teachers" element={<TeachersPage />} />
                   <Route path="/experiments" element={<ExperimentsList />} />
                   <Route path="/complaints" element={<ComplaintsList />} />
                   <Route path="/records" element={<RecordsPage />} />
