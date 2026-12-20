@@ -2,7 +2,7 @@
 // src/pages/Complaints.jsx
 import React, { useState } from 'react';
 import { AlertCircle, Plus, Loader, CheckCircle } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import apiClient from '../api/client';
 
 import { useComplaints } from '../hooks/useComplaints';
@@ -33,7 +33,8 @@ export default function ComplaintsList() {
       });
       setFormData({ apparatusName: '', description: '' });
       setShowForm(false);
-    } catch (err) {
+    } catch {
+      console.error('Failed to submit complaint.');
     } finally {
       setSubmitting(false);
     }
@@ -45,7 +46,7 @@ export default function ComplaintsList() {
       await apiClient.put(`/complaints/${complaintId}`, { status: 'resolved', resolvedBy: currentUser?.id });
       // Reload to reflect changes since we don't have access to the hook's state setter
       window.location.reload();
-    } catch (err) {
+    } catch {
       alert('Failed to resolve complaint');
     }
   };

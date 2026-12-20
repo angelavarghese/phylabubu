@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+if [[ -z "${DB_PASSWORD:-}" ]]; then
+  echo "Set DB_PASSWORD in your environment or Codespaces secret." >&2
+  exit 1
+fi
+if [[ -z "${JWT_SECRET:-}" ]]; then
+  echo "Set JWT_SECRET in your environment or Codespaces secret." >&2
+  exit 1
+fi
+
+if [[ -n "${CODESPACE_NAME:-}" && -n "${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" ]]; then
+  export APP_FRONTEND_URL="https://${CODESPACE_NAME}-5173.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"
+  export APP_BACKEND_URL="https://${CODESPACE_NAME}-8080.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"
+else
+  export APP_FRONTEND_URL="${APP_FRONTEND_URL:-http://localhost:5173}"
+  export APP_BACKEND_URL="${APP_BACKEND_URL:-http://localhost:8080}"
+fi
+
+export DB_URL="jdbc:postgresql://localhost:5432/physlab"
+export DB_USERNAME="physlab"
+export DB_PASSWORD
+export JWT_SECRET
+export CORS_ALLOWED_ORIGINS="${APP_FRONTEND_URL}"
+export MAIL_FROM="${MAIL_FROM:-noreply@example.com}"
+export GOOGLE_CLIENT_ID="${GOOGLE_CLIENT_ID:-local-dev-client}"
+export GOOGLE_CLIENT_SECRET="${GOOGLE_CLIENT_SECRET:-local-dev-secret}"
+export SPRING_PROFILES_ACTIVE="dev"
+export SPRING_JPA_HIBERNATE_DDL_AUTO="update"
+
+# Optional: load the private real dataset instead of the anonymized demo seed.
+# export SEED_FILE="$PWD/seed-private/seed.json"
+
+cd "${ROOT_DIR}/phys-lab-ms-backend"
+exec ./mvnw spring-boot:run

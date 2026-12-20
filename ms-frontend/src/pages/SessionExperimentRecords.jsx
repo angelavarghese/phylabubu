@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Loader, AlertCircle, BookOpen } from 'lucide-react';
 import apiClient from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 
 export default function SessionExperimentRecords() {
   const { sessionId } = useParams();
@@ -69,7 +69,7 @@ export default function SessionExperimentRecords() {
       };
       await apiClient.put('/experiment-records/verify', payload);
       setRecords(prev => prev.map(r => (makeKey(r) === key ? { ...r, status: 'VERIFIED' } : r)));
-    } catch (e) {
+    } catch {
       setError('Failed to verify record');
     } finally {
       setVerifyingKeys(prev => prev.filter(k => k !== key));

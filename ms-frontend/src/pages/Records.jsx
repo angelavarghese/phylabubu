@@ -1,6 +1,6 @@
 // src/pages/Records.jsx
 import React, { useState, useEffect } from "react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import { FileText, Loader, AlertCircle, X } from "lucide-react";
 import apiClient from "../api/client";
 
@@ -13,6 +13,7 @@ export default function RecordsPage() {
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null); // { record, experiment }
   const [updating, setUpdating] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('ALL');
 
   const fetchData = async () => {
     setLoading(true);
@@ -24,9 +25,7 @@ export default function RecordsPage() {
           apiClient.get('/experiments_list'),
           apiClient.get('/students'),
         ]);
-        // Filter for records that need verification (COMPLETED)
-        const allRecords = recordsRes.data || [];
-        setRecords(allRecords.filter(r => r.status === 'COMPLETED'));
+        setRecords(recordsRes.data || []);
         setExperiments(expsRes.data || []);
         setStudents(studentsRes.data || []);
       } else {
@@ -62,9 +61,14 @@ export default function RecordsPage() {
 
   const closeDetails = () => setSelected(null);
 
+  const visibleRecords = ['teacher', 'staff'].includes(currentUser?.role) && statusFilter !== 'ALL'
+    ? records.filter(record => record.status?.toUpperCase() === statusFilter)
+    : records;
+
   const verifyRecord = async () => {
     if (!selected || updating) return;
     const { record } = selected;
+    if (record.status !== 'COMPLETED') return;
     try {
       setUpdating(true);
       const payload = {
@@ -81,7 +85,7 @@ export default function RecordsPage() {
         !(r.sessionId === record.sessionId && r.studentId === record.studentId && r.expId === record.expId)
       ));
       setSelected(null);
-    } catch (err) {
+    } catch {
       setError('Failed to verify record');
     } finally {
       setUpdating(false);
@@ -90,10 +94,27 @@ export default function RecordsPage() {
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-semibold mb-6 flex items-center gap-2">
-        <FileText className="w-6 h-6 text-indigo-600" />
-        {['teacher', 'staff'].includes(currentUser?.role) ? 'Pending Verifications' : 'My Records'}
-      </h1>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-semibold flex items-center gap-2">
+          <FileText className="w-6 h-6 text-indigo-600" />
+          {['teacher', 'staff'].includes(currentUser?.role) ? 'Experiment Records' : 'My Records'}
+        </h1>
+        {['teacher', 'staff'].includes(currentUser?.role) && (
+          <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+            Status
+            <select
+              value={statusFilter}
+              onChange={event => setStatusFilter(event.target.value)}
+              className="px-3 py-2 border border-gray-300 rounded-md"
+            >
+              <option value="ALL">All</option>
+              <option value="UNASSIGNED">Unassigned</option>
+              <option value="PENDING">Pending</option>
+              <option value="COMPLETED">Completed</option>
+            </select>
+          </label>
+        )}
+      </div>
 
       {loading && (
         <div className="flex items-center justify-center p-6">
@@ -109,11 +130,11 @@ export default function RecordsPage() {
         </div>
       )}
 
-      {!loading && records.length === 0 ? (
-        <p className="text-gray-600">{['teacher', 'staff'].includes(currentUser?.role) ? 'No pending verifications.' : 'No records available.'}</p>
+      {!loading && visibleRecords.length === 0 ? (
+        <p className="text-gray-600">{['teacher', 'staff'].includes(currentUser?.role) ? 'No experiment records found for this status.' : 'No records available.'}</p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {!loading && records.map((record) => {
+          {!loading && visibleRecords.map((record) => {
             const exp = getExpById(record.expId);
             return (
               <div
@@ -129,7 +150,7 @@ export default function RecordsPage() {
                 )}
                 <p className="text-gray-700 mt-2">
                   <strong>Status:</strong>{' '}
-                  <span className={`px-2 py-1 rounded text-xs font-medium ${record.status === 'VERIFIED' ? 'bg-green-100 text-green-800' : record.status === 'COMPLETED' ? 'bg-blue-100 text-blue-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                  <span className={`px-2 py-1 rounded text-xs font-medium ${record.status === 'VERIFIED' ? 'bg-green-100 text-green-800' : record.status === 'COMPLETED' ? 'bg-blue-100 text-blue-800' : record.status === 'UNASSIGNED' ? 'bg-gray-100 text-gray-800' : 'bg-yellow-100 text-yellow-800'}`}>
                     {record.status}
                   </span>
                 </p>
@@ -169,7 +190,7 @@ export default function RecordsPage() {
             </div>
 
             <div className="mt-6 flex items-center justify-end gap-3">
-              {['teacher', 'staff'].includes(currentUser?.role) ? (
+              {['teacher', 'staff'].includes(currentUser?.role) && selected.record.status === 'COMPLETED' ? (
                 <button
                   onClick={verifyRecord}
                   disabled={updating}

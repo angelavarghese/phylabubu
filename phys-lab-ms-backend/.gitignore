@@ -5,6 +5,7 @@ target/
 application.properties
 application-*.properties
 !application.properties.example
+!src/test/resources/application.properties
 client_secret*.json
 *.pem
 *.key

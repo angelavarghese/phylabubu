@@ -68,6 +68,7 @@ public class BatchServiceImpl implements BatchService {
 
         batch.setBatchNo(batchDto.getBatchNo());
         batch.setBranch(batchDto.getBranch());
+        batch.setSem(batchDto.getSem());
 
         if (batchDto.getTeacherId() != null) {
             Teacher teacher = teacherRepository.findById(batchDto.getTeacherId())

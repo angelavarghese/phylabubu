@@ -56,6 +56,9 @@ public class ReportServiceImpl implements ReportService {
         long pendingRecords = experimentRecords.stream()
                 .filter(r -> "PENDING".equalsIgnoreCase(r.getStatus()))
                 .count();
+        long unassignedRecords = experimentRecords.stream()
+                .filter(r -> "UNASSIGNED".equalsIgnoreCase(r.getStatus()))
+                .count();
         
         double completionRate = totalExperiments > 0 ? (completedRecords * 100.0) / totalExperiments : 0.0;
         double verificationRate = totalExperiments > 0 ? (verifiedRecords * 100.0) / totalExperiments : 0.0;
@@ -88,6 +91,7 @@ public class ReportServiceImpl implements ReportService {
         result.put("completedRecords", completedRecords);
         result.put("verifiedRecords", verifiedRecords);
         result.put("pendingRecords", pendingRecords);
+        result.put("unassignedRecords", unassignedRecords);
         result.put("completionRate", Math.round(completionRate * 100.0) / 100.0);
         result.put("verificationRate", Math.round(verificationRate * 100.0) / 100.0);
         result.put("recordsBreakdown", recordsBreakdown);
@@ -127,6 +131,7 @@ public class ReportServiceImpl implements ReportService {
         long totalCompleted = 0;
         long totalVerified = 0;
         long totalPending = 0;
+        long totalUnassigned = 0;
         
         for (AttendanceSession session : sessions) {
             List<ExperimentRecord> records = experimentRecordRepository.findByIdSessionId(session.getSessionId());
@@ -134,6 +139,7 @@ public class ReportServiceImpl implements ReportService {
             totalCompleted += records.stream().filter(r -> "COMPLETED".equalsIgnoreCase(r.getStatus())).count();
             totalVerified += records.stream().filter(r -> "VERIFIED".equalsIgnoreCase(r.getStatus())).count();
             totalPending += records.stream().filter(r -> "PENDING".equalsIgnoreCase(r.getStatus())).count();
+            totalUnassigned += records.stream().filter(r -> "UNASSIGNED".equalsIgnoreCase(r.getStatus())).count();
         }
 
         double overallCompletionRate = totalExperimentRecords > 0 ? (totalCompleted * 100.0) / totalExperimentRecords : 0.0;
@@ -154,6 +160,7 @@ public class ReportServiceImpl implements ReportService {
         result.put("totalCompleted", totalCompleted);
         result.put("totalVerified", totalVerified);
         result.put("totalPending", totalPending);
+        result.put("totalUnassigned", totalUnassigned);
         result.put("overallCompletionRate", Math.round(overallCompletionRate * 100.0) / 100.0);
         result.put("overallVerificationRate", Math.round(overallVerificationRate * 100.0) / 100.0);
         

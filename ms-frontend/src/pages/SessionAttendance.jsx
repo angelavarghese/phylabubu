@@ -18,7 +18,7 @@ export default function SessionAttendance() {
       const marks = {};
       (data || []).forEach(r => { marks[r.studentId] = r.status; });
       setLocalMarks(marks);
-    }).catch(() => {});
+    }).catch(() => console.error('Failed to load attendance records.'));
 
     Promise.all([
       apiClient.get('/experiment-records', { params: { sessionId } }),
@@ -45,7 +45,7 @@ export default function SessionAttendance() {
     try {
       await updateAttendanceRecord({ sessionId: parseInt(sessionId), studentId: parseInt(studentId), status: next });
       setLocalMarks(prev => ({ ...prev, [studentId]: next }));
-    } catch (e) {
+    } catch {
       alert('Failed to update attendance');
     }
   };
@@ -55,7 +55,7 @@ export default function SessionAttendance() {
     try {
       await apiClient.post(`/sessions/${sessionId}/notify`);
       alert('Reminders sent successfully');
-    } catch (e) {
+    } catch {
       alert('Failed to send reminders');
     }
   };
@@ -117,7 +117,7 @@ export default function SessionAttendance() {
                       if (!confirm('Delete this attendance record?')) return;
                       try {
                         await deleteAttendanceRecords([{ sessionId: parseInt(sessionId), studentId: r.studentId }]);
-                      } catch (e) {
+                      } catch {
                         alert('Failed to delete attendance record');
                       }
                     }}

@@ -1,0 +1,69 @@
+{
+  "teacher": [
+    {"ref": "T001", "dept": "PHY", "teacher_email": "teacher1@example.edu", "teacher_name": "Demo Teacher 1"},
+    {"ref": "T002", "dept": "PHY", "teacher_email": "teacher2@example.edu", "teacher_name": "Demo Teacher 2"},
+    {"ref": "T003", "dept": "PHY", "teacher_email": "teacher3@example.edu", "teacher_name": "Demo Teacher 3"}
+  ],
+  "staff": [
+    {"ref": "L001", "staff_email": "staff1@example.com", "staff_name": "Demo Staff 1"},
+    {"ref": "L002", "staff_email": "staff2@example.com", "staff_name": "Demo Staff 2"},
+    {"ref": "L003", "staff_email": "staff3@example.com", "staff_name": "Demo Staff 3"}
+  ],
+  "batch": [
+    {"ref": "B001", "batch_no": "B1", "branch": "ISE", "sem": 1, "teacherRef": "T002"},
+    {"ref": "B002", "batch_no": "B2", "branch": "ISE", "sem": 2, "teacherRef": "T001"},
+    {"ref": "B003", "batch_no": "B3", "branch": "BT", "sem": 1, "teacherRef": "T003"}
+  ],
+  "student": [
+    {"ref": "S001", "student_email": "student1@example.edu", "student_name": "Demo Student 1", "student_usn": "DEMOUSN001", "batchRef": "B001"},
+    {"ref": "S002", "student_email": "student2@example.edu", "student_name": "Demo Student 2", "student_usn": "DEMOUSN002", "batchRef": "B001"},
+    {"ref": "S003", "student_email": "student3@example.edu", "student_name": "Demo Student 3", "student_usn": "DEMOUSN003", "batchRef": "B001"},
+    {"ref": "S004", "student_email": "student4@example.edu", "student_name": "Demo Student 4", "student_usn": "DEMOUSN004", "batchRef": "B002"},
+    {"ref": "S005", "student_email": "student5@example.edu", "student_name": "Demo Student 5", "student_usn": "DEMOUSN005", "batchRef": "B002"},
+    {"ref": "S006", "student_email": "student6@example.edu", "student_name": "Demo Student 6", "student_usn": "DEMOUSN006", "batchRef": "B002"},
+    {"ref": "S007", "student_email": "student7@example.edu", "student_name": "Demo Student 7", "student_usn": "DEMOUSN007", "batchRef": "B003"},
+    {"ref": "S008", "student_email": "student8@example.edu", "student_name": "Demo Student 8", "student_usn": "DEMOUSN008", "batchRef": "B003"},
+    {"ref": "S009", "student_email": "student9@example.edu", "student_name": "Demo Student 9", "student_usn": "DEMOUSN009", "batchRef": "B003"}
+  ],
+  "experiment_list": [
+    {"ref": "E001", "apparatus_list": "AP1", "exp_description": "AP_Desc1", "exp_name": "1", "video_link": "https://en.wikipedia.org/wiki/Chole_bhature"},
+    {"ref": "E002", "apparatus_list": "AP2", "exp_description": "AP_Desc2", "exp_name": "2", "video_link": "https://en.wikipedia.org/wiki/Henry_I_of_Cyprus"},
+    {"ref": "E003", "apparatus_list": "AP3", "exp_description": "AP_Desc3", "exp_name": "3", "video_link": "https://en.wikipedia.org/wiki/Mirabal_sisters"},
+    {"ref": "E004", "apparatus_list": "AP4", "exp_description": "AP_Desc4", "exp_name": "4", "video_link": "https://en.wikipedia.org/wiki/Saskatchewan_Roughriders"},
+    {"ref": "E005", "apparatus_list": "AP5", "exp_description": "AP_Desc5", "exp_name": "5", "video_link": "https://en.wikipedia.org/wiki/Hedonism"},
+    {"ref": "E006", "apparatus_list": "AP6", "exp_description": "AP_Desc6", "exp_name": "6", "video_link": "https://en.wikipedia.org/wiki/Alice_and_Bob"}
+  ],
+  "attendance_session": [
+    {"ref": "SESH001", "batchRef": "B001", "session_date": "2025-11-26"},
+    {"ref": "SESH002", "batchRef": "B002", "session_date": "2025-11-27"},
+    {"ref": "SESH003", "batchRef": "B003", "session_date": "2025-11-28"},
+    {"ref": "SESH004", "batchRef": "B001", "session_date": "2025-11-29"}
+  ],
+  "attendance_record": [
+    {"sessionRef": "SESH001", "studentRef": "S001", "status": "absent"},
+    {"sessionRef": "SESH001", "studentRef": "S002", "status": "present"},
+    {"sessionRef": "SESH001", "studentRef": "S003", "status": "present"},
+    {"sessionRef": "SESH002", "studentRef": "S004", "status": "present"},
+    {"sessionRef": "SESH002", "studentRef": "S005", "status": "present"},
+    {"sessionRef": "SESH002", "studentRef": "S006", "status": "present"},
+    {"sessionRef": "SESH003", "studentRef": "S007", "status": "absent"},
+    {"sessionRef": "SESH003", "studentRef": "S008", "status": "absent"},
+    {"sessionRef": "SESH003", "studentRef": "S009", "status": "present"},
+    {"sessionRef": "SESH004", "studentRef": "S001", "status": "present"},
+    {"sessionRef": "SESH004", "studentRef": "S002", "status": "present"},
+    {"sessionRef": "SESH004", "studentRef": "S003", "status": "present"}
+  ],
+  "experiment_record": [
+    {"sessionRef": "SESH001", "expRef": "E001", "studentRef": "S001", "status": "unassigned"},
+    {"sessionRef": "SESH001", "expRef": "E002", "studentRef": "S002", "status": "completed"},
+    {"sessionRef": "SESH001", "expRef": "E003", "studentRef": "S003", "status": "pending"},
+    {"sessionRef": "SESH002", "expRef": "E001", "studentRef": "S004", "status": "completed"},
+    {"sessionRef": "SESH002", "expRef": "E002", "studentRef": "S005", "status": "completed"},
+    {"sessionRef": "SESH002", "expRef": "E004", "studentRef": "S006", "status": "completed"}
+  ],
+  "complaint": [
+    {"ref": "C001", "studentRef": "S002", "apparatus_name": "AP1", "complaint_date": "2025-11-26T09:00:00", "description": "C_Desc1", "status": "pending", "resolvedByRef": "L001"},
+    {"ref": "C002", "studentRef": "S005", "apparatus_name": "AP3", "complaint_date": "2025-11-27T09:00:00", "description": "C_Desc2", "status": "resolved", "resolvedByRef": "L001"},
+    {"ref": "C003", "studentRef": "S008", "apparatus_name": "AP5", "complaint_date": "2025-11-28T09:00:00", "description": "C_Desc3", "status": "pending", "resolvedByRef": "L003"}
+  ]
+}
