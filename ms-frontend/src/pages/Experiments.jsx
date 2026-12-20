@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Loader, AlertCircle } from 'lucide-react';
 import apiClient from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 
 export default function ExperimentsList() {
   const { currentUser } = useAuth();

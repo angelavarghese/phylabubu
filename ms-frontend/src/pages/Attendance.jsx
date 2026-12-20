@@ -1,6 +1,6 @@
 // src/pages/Attendance.jsx
 import React, { useState, useEffect } from "react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import { Calendar, Loader, AlertCircle } from "lucide-react";
 import apiClient from "../api/client";
 
@@ -30,7 +30,7 @@ export default function AttendancePage() {
             try {
               const res = await apiClient.get(`/sessions/${sid}`);
               sessionsMap[sid] = res.data?.sessionDate || null;
-            } catch (e) {
+            } catch {
               sessionsMap[sid] = null;
             }
           }));

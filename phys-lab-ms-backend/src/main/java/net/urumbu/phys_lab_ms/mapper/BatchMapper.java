@@ -14,6 +14,7 @@ public class BatchMapper {
                 .batchId(batch.getBatchId())
                 .batchNo(batch.getBatchNo())
                 .branch(batch.getBranch())
+                .sem(batch.getSem())
                 // Safe check for the nested Teacher object
                 .teacherId(batch.getTeacher() != null ? batch.getTeacher().getTeacherId() : null)
                 .build();
@@ -27,6 +28,7 @@ public class BatchMapper {
         batch.setBatchId(batchDto.getBatchId());
         batch.setBatchNo(batchDto.getBatchNo());
         batch.setBranch(batchDto.getBranch());
+        batch.setSem(batchDto.getSem());
 
         // IMPORTANT: JPA usually requires a Teacher object, not just a Long ID.
         // If your Batch entity has a 'private Teacher teacher' field:

@@ -11,6 +11,7 @@ public class Batch {
     private Long batchId;
     private String batchNo;
     private String branch;
+    private Integer sem;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "teacherId", nullable = false)

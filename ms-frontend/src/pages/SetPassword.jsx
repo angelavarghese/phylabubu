@@ -34,7 +34,7 @@ export default function SetPasswordPage({ username, role, onPasswordSet, activat
     { label: 'One uppercase letter (A-Z)', check: (value) => /[A-Z]/.test(value) },
     { label: 'One lowercase letter (a-z)', check: (value) => /[a-z]/.test(value) },
     { label: 'One digit (0-9)', check: (value) => /[0-9]/.test(value) },
-    { label: 'One special character (!@#$%^&*()_+-=[]{}|;:,.<>?)', check: (value) => /[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/.test(value) },
+    { label: 'One special character (!@#$%^&*()_+-=[]{}|;:,.<>?)', check: (value) => /[!@#$%^&*()_+\-=\x5B\]{}|;:,.<>?]/.test(value) },
     { label: 'No three consecutive ascending or descending characters', check: (value) => !containsSequence(value) },
     { label: 'Cannot contain your username', check: (value) => !value.toLowerCase().includes((username || '').toLowerCase()) }
   ];

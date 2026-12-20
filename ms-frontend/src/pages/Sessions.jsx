@@ -3,7 +3,7 @@ import React, { useState, useEffect } from "react";
 import { Calendar, Loader, AlertCircle } from "lucide-react";
 import apiClient from "../api/client";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 
 export default function TeacherSessions() {
   const navigate = useNavigate();
@@ -42,7 +42,7 @@ export default function TeacherSessions() {
         } else {
           setBatches(all);
         }
-      } catch (e) {
+      } catch {
         // If unauthorized, show friendly message in UI by storing error state
         setBatches([]);
         setError('Failed to load batches');
@@ -66,7 +66,7 @@ export default function TeacherSessions() {
       } else {
         setBatches(all);
       }
-    } catch (e) {
+    } catch {
       setBatchesError('Failed to load batches (retry)');
     }
   };
@@ -84,7 +84,7 @@ export default function TeacherSessions() {
       } else {
         alert('Session created but no ID returned');
       }
-    } catch (err) {
+    } catch {
       alert('Failed to start session');
     } finally {
       setLoading(false);
@@ -201,7 +201,7 @@ export default function TeacherSessions() {
                     try {
                       await apiClient.delete(`/sessions/${id}`);
                       setSessions(prev => prev.filter(s => s.sessionId !== id));
-                    } catch (e) {
+                    } catch {
                       alert('Failed to delete session');
                     }
                   }}

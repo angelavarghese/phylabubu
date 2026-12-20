@@ -1,0 +1,22 @@
+{
+  "name": "Physics Lab Management",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "workspace",
+  "workspaceFolder": "/workspaces/phylabubu",
+  "runServices": ["workspace", "postgres"],
+  "forwardPorts": [8080, 5173],
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "21",
+      "installMaven": true
+    },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "20"
+    }
+  },
+  "postCreateCommand": "cd ms-frontend && npm ci",
+  "remoteEnv": {
+    "DB_PASSWORD": "${localEnv:DB_PASSWORD}"
+  },
+  "overrideCommand": false
+}

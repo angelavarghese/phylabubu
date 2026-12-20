@@ -15,59 +15,38 @@ phylabubu/
 └── phys-lab-ms-backend/    # Spring Boot REST API & OAuth2/JWT backend
 ```
 
-## Prerequisites
+## Development setup
 
-- **Java 21**
-- **Node.js** (v18+ recommended) and **npm**
-- **PostgreSQL**
+The devcontainer provides Java 21, Node.js 20, and PostgreSQL 16. PostgreSQL has no published host port; its network namespace is shared with the workspace so the backend can connect through `localhost:5432`.
 
-## Configuration
+Set `DB_PASSWORD` and `JWT_SECRET` as Codespaces secrets before creating or rebuilding the container. Do not put secret values in tracked files. SMTP and real Google OAuth credentials are not required for the `dev` profile: activation codes are logged locally, and Google OAuth uses local placeholder values.
 
-### Backend (`phys-lab-ms-backend/`)
-
-1. Copy `phys-lab-ms-backend/src/main/resources/application.properties.example` to `phys-lab-ms-backend/src/main/resources/application.properties` (this file is gitignored).
-2. Set the required environment variables (or configure them in your local `application.properties`):
-   - `DB_URL` — PostgreSQL JDBC URL (e.g. `jdbc:postgresql://localhost:5432/phys-lab-ms`)
-   - `DB_USERNAME` — PostgreSQL username
-   - `DB_PASSWORD` — PostgreSQL password
-   - `MAIL_USERNAME` — SMTP username (e.g. Gmail address)
-   - `MAIL_PASSWORD` — SMTP app password
-   - `MAIL_FROM` — Sender email address for outgoing notifications
-   - `JWT_SECRET` — Secret key for signing JWT tokens
-   - `APP_FRONTEND_URL` — Frontend base URL (e.g. `http://localhost:5173`)
-   - `GOOGLE_CLIENT_ID` — Google OAuth2 client ID
-   - `GOOGLE_CLIENT_SECRET` — Google OAuth2 client secret
-
-> **Note:** `spring.jpa.hibernate.ddl-auto` defaults to `validate` in `application.properties.example`. Use `update` for local development only.
-
-### Frontend (`ms-frontend/`)
-
-1. Copy `ms-frontend/.env.example` to `ms-frontend/.env` (this file is gitignored).
-2. Set `VITE_API_BASE_URL` (defaults to `/api`, which the Vite development proxy forwards to the backend on port 8080).
-
-## Running the Application
-
-### Backend
+After cloning, copy the ignored backend runner and initialize the Codespaces frontend URL once:
 
 ```bash
-cd phys-lab-ms-backend
-./mvnw spring-boot:run
+cp phys-lab-ms-backend/src/main/resources/application.properties.example phys-lab-ms-backend/src/main/resources/application.properties
+cp run-backend.sh.example run-backend.sh
+./scripts/setup-codespace-env.sh
 ```
 
-On Windows PowerShell:
+In the first terminal, start the backend (the devcontainer starts PostgreSQL):
 
-```powershell
-cd phys-lab-ms-backend
-.\mvnw.cmd spring-boot:run
+```bash
+./run-backend.sh
 ```
 
-### Frontend
+In a second terminal, start the frontend:
 
 ```bash
 cd ms-frontend
-npm install
-npm run dev
+npm run dev -- --host
 ```
+
+The `dev` profile seeds the anonymized dataset from `seed/demo-seed.json` only when all seeded tables are empty. It generates passwords and prints them once in a table to the backend console. Teacher T003 and student S009 have no initial password; their first login prints a one-time activation code to the console.
+
+To load the private source dataset locally, place it in the ignored `seed-private/seed.json` file and set `SEED_FILE=$PWD/seed-private/seed.json` before running the backend. The default remains the committed anonymized dataset. Never add the private seed file to version control.
+
+The copied backend configuration is gitignored. Set `DB_PASSWORD` and `JWT_SECRET` in the environment; the backend runner configures the local JDBC URL, dev profile, URLs, and dummy Google client values.
 
 ## Authentication & First-Login Password Setup
 

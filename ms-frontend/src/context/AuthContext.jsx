@@ -1,7 +1,6 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { AUTH_SESSION_EXPIRED_EVENT } from '../api/client';
-
-const AuthContext = createContext();
+import { AuthContext } from './authContext';
 
 function getTokenExpiration(token) {
   try {
@@ -14,10 +13,6 @@ function getTokenExpiration(token) {
   } catch {
     return null;
   }
-}
-
-export function useAuth() {
-  return useContext(AuthContext);
 }
 
 export function AuthProvider({ children }) {

@@ -8,6 +8,8 @@
 node_modules/
 dist/
 target/
+run-backend.sh
+seed-private/
 
 # Environment & Secrets
 .env

@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Calendar, FileText, AlertCircle, Users, ClipboardList, ArrowRight, Clock, CheckCircle, Award } from 'lucide-react';
 import apiClient from '../api/client';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 
 export function StudentDashboard({ user }) {
   const [stats, setStats] = useState({
@@ -76,7 +76,7 @@ export function StudentDashboard({ user }) {
           averageScore,
           verifiedCount
         });
-      } catch (e) {
+      } catch {
         console.error('Failed to load dashboard data.');
       } finally {
         setLoading(false);
@@ -91,7 +91,7 @@ export function StudentDashboard({ user }) {
         <div className="bg-white p-6 rounded-lg shadow">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-gray-600 text-sm">Pending Records</p>
+              <p className="text-gray-600 text-sm">Pending Records (incl. unassigned)</p>
               <p className="text-3xl font-bold text-indigo-600">{loading ? '—' : stats.pendingRecords}</p>
               {stats.nextExperiment && (
                 <p className="text-xs text-indigo-500 mt-1 truncate max-w-[150px]" title={stats.nextExperiment}>
@@ -167,7 +167,7 @@ export function StudentDashboard({ user }) {
   );
 }
 
-export function StaffDashboard({ user }) {
+export function StaffDashboard() {
   const [pendingComplaints, setPendingComplaints] = useState([]);
   const [totalComplaints, setTotalComplaints] = useState(0);
   const [sessionsToday, setSessionsToday] = useState(0);
@@ -189,7 +189,7 @@ export function StaffDashboard({ user }) {
         const sessions = sessionsRes.data || [];
         const today = new Date().toISOString().split('T')[0];
         setSessionsToday(sessions.filter(s => s.sessionDate === today).length);
-      } catch (e) {
+      } catch {
         console.error('Failed to load dashboard data.');
       }
     };
@@ -347,7 +347,7 @@ export function TeacherDashboard({ user }) {
           mySessions: mySessions.length,
           recordsToReview
         });
-      } catch (e) {
+      } catch {
         console.error('Failed to load dashboard data.');
       } finally {
         setLoading(false);
@@ -387,7 +387,7 @@ export function TeacherDashboard({ user }) {
   );
 }
 
-export function AdminDashboard({ user }) {
+export function AdminDashboard() {
   // Your AdminDashboard implementation
   return <div>Admin Dashboard</div>;
 }

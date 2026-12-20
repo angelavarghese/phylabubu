@@ -1,7 +1,8 @@
 // src/App.jsx
 import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
+import { useAuth } from './context/useAuth';
 import ProtectedRoute from './components/ProtectedRoute';
 import { FORBIDDEN_RESPONSE_EVENT } from './api/client';
 import Header from './components/Header';

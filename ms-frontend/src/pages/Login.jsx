@@ -1,7 +1,7 @@
 // src/pages/Login.jsx
 import React, { useState } from 'react';
 import { BookOpen } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import apiClient, { GOOGLE_OAUTH_URL } from '../api/client';
 import { useNavigate, useLocation } from 'react-router-dom';
 import SetPasswordPage from './SetPassword';

@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { BarChart3, PieChart, Download, Calendar, CheckCircle, XCircle } from 'lucide-react';
 import apiClient from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 
 export default function Reports() {
   const { currentUser } = useAuth();
@@ -97,6 +97,7 @@ export default function Reports() {
       csvContent += `Completed,${analytics.completedRecords}\n`;
       csvContent += `Verified,${analytics.verifiedRecords}\n`;
       csvContent += `Pending,${analytics.pendingRecords}\n`;
+      csvContent += `Unassigned,${analytics.unassignedRecords}\n`;
       csvContent += `Completion Rate %,${analytics.completionRate}\n`;
       csvContent += `Verification Rate %,${analytics.verificationRate}\n`;
     } else {
@@ -115,6 +116,7 @@ export default function Reports() {
       csvContent += `Total Completed,${analytics.totalCompleted}\n`;
       csvContent += `Total Verified,${analytics.totalVerified}\n`;
       csvContent += `Total Pending,${analytics.totalPending}\n`;
+      csvContent += `Total Unassigned,${analytics.totalUnassigned}\n`;
       csvContent += `Overall Completion Rate %,${analytics.overallCompletionRate}\n`;
       csvContent += `Overall Verification Rate %,${analytics.overallVerificationRate}\n`;
     }
@@ -316,6 +318,12 @@ export default function Reports() {
                   <span className="text-gray-600">Pending</span>
                   <span className="font-semibold text-orange-600">
                     {reportType === 'session' ? analytics.pendingRecords : analytics.totalPending}
+                  </span>
+                </div>
+                <div className="flex justify-between py-2 border-b">
+                  <span className="text-gray-600">Unassigned</span>
+                  <span className="font-semibold text-gray-600">
+                    {reportType === 'session' ? analytics.unassignedRecords : analytics.totalUnassigned}
                   </span>
                 </div>
                 <div className="flex justify-between py-2 border-b">

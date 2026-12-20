@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Calendar as CalendarIcon, Plus, Loader } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import apiClient from '../api/client';
 
 export default function Calendar() {
@@ -49,7 +49,7 @@ export default function Calendar() {
       alert('Lab Test scheduled successfully! Students will receive calendar invites and notifications.');
       setShowCreateModal(false);
       setFormData({ title: '', description: '', batchId: '', date: '', startTime: '', endTime: '' });
-    } catch (error) {
+    } catch {
       alert('Failed to schedule lab test. Please ensure you have authorized Google Calendar access by logging in with Google.');
     } finally {
       setLoading(false);

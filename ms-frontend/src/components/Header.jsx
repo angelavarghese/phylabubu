@@ -1,7 +1,7 @@
 // src/components/Header.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Menu, X, Bell, Trash2 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import apiClient from '../api/client';
 import { useNavigate } from 'react-router-dom';
 
@@ -12,7 +12,7 @@ export default function Header({ sidebarOpen, setSidebarOpen, currentView }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const navigate = useNavigate();
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     try {
       const res = await apiClient.get(`/notifications?recipientId=${currentUser.id}`);
 
@@ -27,7 +27,7 @@ export default function Header({ sidebarOpen, setSidebarOpen, currentView }) {
     } catch {
       console.error('Failed to load notifications.');
     }
-  };
+  }, [currentUser]);
 
   const markAsRead = async (notification) => {
     const id = notification.notifId;
@@ -62,11 +62,18 @@ export default function Header({ sidebarOpen, setSidebarOpen, currentView }) {
 
   useEffect(() => {
     if (currentUser?.id) {
-      fetchNotifications();
-      const interval = setInterval(fetchNotifications, 30000); // Poll every 30s
-      return () => clearInterval(interval);
+      const initialFetch = window.setTimeout(() => {
+        void fetchNotifications();
+      }, 0);
+      const interval = window.setInterval(() => {
+        void fetchNotifications();
+      }, 30000);
+      return () => {
+        window.clearTimeout(initialFetch);
+        window.clearInterval(interval);
+      };
     }
-  }, [currentUser]);
+  }, [currentUser, fetchNotifications]);
 
   return (
     <div className="bg-white shadow-sm px-6 py-4 flex items-center justify-between">
