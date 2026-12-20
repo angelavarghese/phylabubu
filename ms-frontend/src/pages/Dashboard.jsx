@@ -1,7 +1,6 @@
 // src/pages/Dashboard.jsx
 import React, { useEffect, useState } from 'react';
 import { Calendar, FileText, AlertCircle, Users, ClipboardList, ArrowRight, Clock, CheckCircle, Award } from 'lucide-react';
-import useDashboard from '../hooks/useDashboard';
 import apiClient from '../api/client';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -30,20 +29,23 @@ export function StudentDashboard({ user }) {
         const student = studentRes.data;
         const batchId = student.batchId || student.batch?.batchId;
 
-        const [recordsRes, sessionsRes, complaintsRes, attendanceRes, scoreRes] = await Promise.all([
+        const [recordsRes, sessionsRes, complaintsRes, attendanceRes, scoreRes, experimentsRes] = await Promise.all([
           apiClient.get(`/experiment-records?studentId=${user.id}`),
           batchId ? apiClient.get(`/sessions?batchId=${batchId}`) : Promise.resolve({ data: [] }),
           apiClient.get('/complaints'),
           apiClient.get(`/students/${user.id}/attendance-percentage`),
-          apiClient.get(`/students/${user.id}/total-score`)
+          apiClient.get(`/students/${user.id}/total-score`),
+          apiClient.get('/experiments_list')
         ]);
 
         const records = recordsRes.data || [];
         const pendingList = records.filter(r => r.status !== 'COMPLETED' && r.status !== 'VERIFIED');
         const pendingRecords = pendingList.length;
-        
-        // Find the most recent pending experiment name
-        const nextExperiment = pendingList.length > 0 ? pendingList[pendingList.length - 1].expName : null;
+        const experiments = experimentsRes.data || [];
+        const nextRecord = pendingList.length > 0 ? pendingList[pendingList.length - 1] : null;
+        const nextExperiment = nextRecord
+          ? experiments.find(exp => exp.expId === nextRecord.expId)?.expName || `Experiment ${nextRecord.expId}`
+          : null;
 
         const sessions = sessionsRes.data || [];
         const today = new Date().toISOString().split('T')[0];
@@ -75,7 +77,7 @@ export function StudentDashboard({ user }) {
           verifiedCount
         });
       } catch (e) {
-        console.error("Failed to fetch student stats", e);
+        console.error('Failed to load dashboard data.');
       } finally {
         setLoading(false);
       }
@@ -188,7 +190,7 @@ export function StaffDashboard({ user }) {
         const today = new Date().toISOString().split('T')[0];
         setSessionsToday(sessions.filter(s => s.sessionDate === today).length);
       } catch (e) {
-        console.error('Failed to fetch data:', e);
+        console.error('Failed to load dashboard data.');
       }
     };
     fetchData();
@@ -265,22 +267,14 @@ export default function Dashboard() {
   const { currentUser, loading } = useAuth();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    console.log("Dashboard - currentUser:", currentUser);
-    console.log("Dashboard - loading:", loading);
-  }, [currentUser, loading]);
-
   if (loading) {
     return <div className="p-6">Loading...</div>;
   }
 
   if (!currentUser) {
-    console.log("No current user, redirecting to login");
     navigate('/login');
     return null;
   }
-
-  console.log("Rendering dashboard for role:", currentUser.role);
 
   // Render the appropriate dashboard based on role
   switch (currentUser.role) {
@@ -321,11 +315,7 @@ export function TeacherDashboard({ user }) {
         ]);
 
         const allBatches = results[0].status === 'fulfilled' ? results[0].value.data : [];
-        // Filter batches where teacher.teacherId == user.id
-        const myBatches = allBatches.filter(b => {
-          const tId = b.teacher?.teacherId || b.teacher?.id || b.teacherId;
-          return tId && String(tId) === String(user.id);
-        });
+        const myBatches = allBatches.filter(batch => String(batch.teacherId) === String(user.id));
         const myBatchIds = myBatches.map(b => b.batchId);
 
         const allStudents = results[1].status === 'fulfilled' ? results[1].value.data : [];
@@ -344,10 +334,9 @@ export function TeacherDashboard({ user }) {
         });
 
         const allRecords = results[4].status === 'fulfilled' ? results[4].value.data : [];
-        const myStudentIds = myStudents.map(s => s.studentId || s.id);
+        const myStudentIds = myStudents.map(student => student.studentId);
         const recordsToReview = allRecords.filter(r => {
-            const sId = r.studentId || r.student?.studentId;
-            return myStudentIds.includes(sId) && r.status === 'COMPLETED';
+            return myStudentIds.includes(r.studentId) && r.status === 'COMPLETED';
         }).length;
 
         setStats({
@@ -359,7 +348,7 @@ export function TeacherDashboard({ user }) {
           recordsToReview
         });
       } catch (e) {
-        console.error("Failed to fetch teacher stats", e);
+        console.error('Failed to load dashboard data.');
       } finally {
         setLoading(false);
       }

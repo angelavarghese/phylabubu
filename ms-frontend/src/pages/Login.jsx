@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import apiClient from '../api/client';
+import apiClient, { GOOGLE_OAUTH_URL } from '../api/client';
 import { useNavigate, useLocation } from 'react-router-dom';
 import SetPasswordPage from './SetPassword';
 
@@ -10,6 +10,7 @@ export default function LoginPage({ setCurrentView }) {
   const [role, setRole] = useState('student');
   const [credentials, setCredentials] = useState({ username: '', password: '' });
   const [showSetPassword, setShowSetPassword] = useState(false);
+  const [activationRequired, setActivationRequired] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -21,9 +22,8 @@ export default function LoginPage({ setCurrentView }) {
     if (location.search) {
       const params = new URLSearchParams(location.search);
       const error = params.get('error');
-      const message = params.get('message');
       if (error) {
-        setErrorMessage(message || 'Access denied. Please sign in with your organization account.');
+        setErrorMessage('Google sign-in failed. Please try again.');
       }
     }
   }, [location.search]);
@@ -31,7 +31,7 @@ export default function LoginPage({ setCurrentView }) {
   const handleLogin = async (e) => {
     e.preventDefault();
     const username = (credentials.username || '').trim();
-    const password = (credentials.password || '').trim();
+    const password = credentials.password || '';
     setErrorMessage('');
     if (!username || !password) {
       setErrorMessage('Enter username and password');
@@ -46,47 +46,34 @@ export default function LoginPage({ setCurrentView }) {
       });
 
       const data = resp.data;
-      let user = {
+      if (!data.token || !data.role || !data.id) {
+        throw new Error('Invalid login response');
+      }
+      const user = {
         role: data.role,
         name: data.name,
         id: data.id,
         email: data.email
       };
 
-      // Fetch additional data for teacher (batches)
-      if (role === 'teacher') {
-        const batchesResp = await apiClient.get('/batches');
-        const myBatches = (batchesResp.data || []).filter(b =>
-          String(b.teacherId) === String(data.id)
-        );
-        user.batches = myBatches;
-      }
-
-      // Fetch additional data for student (batchId)
-      if (role === 'student') {
-        const studentResp = await apiClient.get(`/students/${data.id}`);
-        user.batchId = studentResp.data.batchId;
-      }
-
-      console.log('User logged in:', user);
-      login(user);
+      login(data.token, user);
       setCurrentView('dashboard');
       navigate(from, { replace: true });
     } catch (err) {
-      console.error('Login error:', err);
-      
       // Check if password is not set
       if (err.response?.status === 403 && err.response?.data?.code === 'PASSWORD_NOT_SET') {
-        setErrorMessage(err.response?.data?.message || 'Password not set. Please set your password.');
+        setErrorMessage('Your account needs activation. Check your email for an activation code.');
+        setActivationRequired(true);
         setShowSetPassword(true);
         return;
       }
-      setErrorMessage(err.response?.data?.message || 'Invalid credentials');
+      setErrorMessage('Invalid username or password. Please try again.');
     }
   };
 
   const handlePasswordSet = () => {
     setShowSetPassword(false);
+    setActivationRequired(false);
     setCredentials({ username: '', password: '' });
     alert('Password set successfully! Please login with your new password.');
   };
@@ -96,6 +83,7 @@ export default function LoginPage({ setCurrentView }) {
       <SetPasswordPage 
         username={credentials.username} 
         role={role} 
+        activationRequired={activationRequired}
         onPasswordSet={handlePasswordSet}
       />
     );
@@ -120,7 +108,7 @@ export default function LoginPage({ setCurrentView }) {
                 onClick={() => setShowSetPassword(true)}
                 className="px-3 py-1 bg-indigo-600 text-white rounded hover:bg-indigo-700"
               >
-                {errorMessage.includes('Password not set') ? 'Set password now' : 'Reset password'}
+                {/activation|password not set/i.test(errorMessage) ? 'Set password now' : 'Reset password'}
               </button>
             </div>
           </div>
@@ -190,7 +178,7 @@ export default function LoginPage({ setCurrentView }) {
             </div>
 
             <a
-              href="http://localhost:8080/oauth2/authorization/google"
+              href={GOOGLE_OAUTH_URL}
               className="mt-4 w-full flex items-center justify-center gap-2 bg-white border border-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-50 transition duration-200"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">

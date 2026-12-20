@@ -3,9 +3,12 @@ package net.urumbu.phys_lab_ms.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import net.urumbu.phys_lab_ms.dto.ExperimentRecordDto;
+import net.urumbu.phys_lab_ms.service.AuthzService;
 import net.urumbu.phys_lab_ms.service.ExperimentRecordService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,6 +23,7 @@ import java.util.List;
 public class ExperimentRecordController {
 
     private final ExperimentRecordService recordService;
+    private final AuthzService authz;
 
     // --- READ OPERATIONS ---
 
@@ -29,19 +33,26 @@ public class ExperimentRecordController {
      * If both are missing, returns all records.
      */
     @GetMapping
+    @PreAuthorize("@authz.canReadExperimentQuery(#studentId, #sessionId, authentication)")
     public ResponseEntity<List<ExperimentRecordDto>> getRecords(
             @RequestParam(required = false) Long sessionId,
-            @RequestParam(required = false) Long studentId) {
+            @RequestParam(required = false) Long studentId,
+            Authentication authentication) {
 
-        if (sessionId != null) {
-            return ResponseEntity.ok(recordService.getRecordsBySessionId(sessionId));
-        }
-
+        List<ExperimentRecordDto> records;
         if (studentId != null) {
-            return ResponseEntity.ok(recordService.getRecordsByStudentId(studentId));
+            records = recordService.getRecordsByStudentId(studentId);
+        } else if (sessionId != null) {
+            records = recordService.getRecordsBySessionId(sessionId);
+        } else {
+            records = recordService.getAllExperimentRecords();
         }
 
-        return ResponseEntity.ok(recordService.getAllExperimentRecords());
+        return ResponseEntity.ok(records.stream()
+                .filter(record -> sessionId == null || sessionId.equals(record.getSessionId()))
+                .filter(record -> studentId == null || studentId.equals(record.getStudentId()))
+                .filter(record -> authz.canAccessExperimentRecord(record, authentication))
+                .toList());
     }
 
     /**
@@ -49,6 +60,7 @@ public class ExperimentRecordController {
      * Specifically for fetching a single record via the composite key.
      */
     @GetMapping("/detail")
+    @PreAuthorize("@authz.canReadExperimentQuery(#studentId, #sessionId, authentication)")
     public ResponseEntity<ExperimentRecordDto> getSingleRecord(
             @RequestParam Long sessionId,
             @RequestParam Long studentId,
@@ -71,7 +83,11 @@ public class ExperimentRecordController {
      * Create a single record.
      */
     @PostMapping
-    public ResponseEntity<ExperimentRecordDto> createRecord(@Valid @RequestBody ExperimentRecordDto recordDto) {
+    @PreAuthorize("@authz.canManageExperimentRecord(#recordDto, authentication)")
+    public ResponseEntity<ExperimentRecordDto> createRecord(
+            @Valid @RequestBody ExperimentRecordDto recordDto,
+            Authentication authentication) {
+        normalizeVerifier(recordDto, authentication);
         ExperimentRecordDto saved = recordService.createExperimentRecord(recordDto);
         return new ResponseEntity<>(saved, HttpStatus.CREATED);
     }
@@ -81,7 +97,11 @@ public class ExperimentRecordController {
      * Create multiple records at once.
      */
     @PostMapping("/bulk")
-    public ResponseEntity<List<ExperimentRecordDto>> createBulk(@Valid @RequestBody List<ExperimentRecordDto> recordsDto) {
+    @PreAuthorize("@authz.canManageExperimentRecords(#recordsDto, authentication)")
+    public ResponseEntity<List<ExperimentRecordDto>> createBulk(
+            @Valid @RequestBody List<ExperimentRecordDto> recordsDto,
+            Authentication authentication) {
+        recordsDto.forEach(record -> normalizeVerifier(record, authentication));
         List<ExperimentRecordDto> savedRecords = recordService.createBulkExperimentRecords(recordsDto);
         return new ResponseEntity<>(savedRecords, HttpStatus.CREATED);
     }
@@ -91,7 +111,11 @@ public class ExperimentRecordController {
      * Updates an existing record based on the DTO content.
      */
     @PutMapping
-    public ResponseEntity<ExperimentRecordDto> updateRecord(@Valid @RequestBody ExperimentRecordDto recordDto) {
+    @PreAuthorize("@authz.canManageExperimentRecord(#recordDto, authentication)")
+    public ResponseEntity<ExperimentRecordDto> updateRecord(
+            @Valid @RequestBody ExperimentRecordDto recordDto,
+            Authentication authentication) {
+        normalizeVerifier(recordDto, authentication);
         ExperimentRecordDto updated = recordService.updateRecord(recordDto);
         if (updated == null) {
             return ResponseEntity.notFound().build();
@@ -104,11 +128,21 @@ public class ExperimentRecordController {
      * Dedicated endpoint for verifying a record.
      */
     @PutMapping("/verify")
-    public ResponseEntity<ExperimentRecordDto> verifyRecord(@Valid @RequestBody ExperimentRecordDto recordDto) {
+    @PreAuthorize("@authz.canManageExperimentRecord(#recordDto, authentication)")
+    public ResponseEntity<ExperimentRecordDto> verifyRecord(
+            @Valid @RequestBody ExperimentRecordDto recordDto,
+            Authentication authentication) {
+        recordDto.setVerifiedBy(authz.currentUserId(authentication));
         ExperimentRecordDto updated = recordService.updateRecord(recordDto);
         if (updated == null) {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(updated);
+    }
+
+    private void normalizeVerifier(ExperimentRecordDto recordDto, Authentication authentication) {
+        if (recordDto.getVerifiedBy() != null) {
+            recordDto.setVerifiedBy(authz.currentUserId(authentication));
+        }
     }
 }

@@ -58,7 +58,6 @@ export default function TeachersPage() {
                 <th className="p-3 text-left">Name</th>
                 <th className="p-3 text-left">Email</th>
                 <th className="p-3 text-left">Department</th>
-                <th className="p-3 text-left">Qualifications</th>
               </tr>
             </thead>
             <tbody>
@@ -67,7 +66,6 @@ export default function TeachersPage() {
                   <td className="p-3 font-medium">{teacher.teacherName}</td>
                   <td className="p-3">{teacher.teacherEmail}</td>
                   <td className="p-3">{teacher.dept || 'N/A'}</td>
-                  <td className="p-3">{teacher.qualification || 'N/A'}</td>
                 </tr>
               ))}
             </tbody>

@@ -6,6 +6,7 @@ import net.urumbu.phys_lab_ms.dto.LoginResponse;
 import net.urumbu.phys_lab_ms.dto.SetPasswordRequest;
 import net.urumbu.phys_lab_ms.dto.SetPasswordResponse;
 import net.urumbu.phys_lab_ms.service.AuthService;
+import net.urumbu.phys_lab_ms.service.OAuth2CodeStore;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final OAuth2CodeStore oAuth2CodeStore;
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request) {
@@ -25,7 +27,7 @@ public class AuthController {
             if ("PASSWORD_NOT_SET".equals(e.getMessage())) {
                 return ResponseEntity.status(403).body(new ErrorResponse(
                     "PASSWORD_NOT_SET",
-                    "Password not set. Please set your password first at /api/auth/set-password"
+                    "Your account needs activation. An activation code has been emailed to the address on file."
                 ));
             }
             return ResponseEntity.status(401).body(new ErrorResponse("INVALID_CREDENTIALS", e.getMessage()));
@@ -39,6 +41,16 @@ public class AuthController {
             return ResponseEntity.ok(response);
         } else {
             return ResponseEntity.status(400).body(response);
+        }
+    }
+
+    @PostMapping("/oauth2/exchange")
+    public ResponseEntity<?> exchangeOAuth2Code(@RequestBody java.util.Map<String, String> body) {
+        String code = body != null ? body.get("code") : null;
+        try {
+            return ResponseEntity.ok(oAuth2CodeStore.exchange(code));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(401).body(new ErrorResponse("INVALID_CODE", e.getMessage()));
         }
     }
 

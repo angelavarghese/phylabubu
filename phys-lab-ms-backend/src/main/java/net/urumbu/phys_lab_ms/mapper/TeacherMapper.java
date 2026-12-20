@@ -17,11 +17,7 @@ public class TeacherMapper {
     }
 
     public static Teacher mapToEntity(TeacherDto dto) {
-        Teacher teacher = new Teacher();
         if (dto == null) return null;
-        if (dto.getTeacherId() != null) {
-            teacher.setTeacherId(dto.getTeacherId());
-        }
         return Teacher.builder()
 //                .teacherId(dto.getTeacherId())           // keep existing ID during update
                 .teacherName(dto.getTeacherName())

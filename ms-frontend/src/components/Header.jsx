@@ -14,7 +14,6 @@ export default function Header({ sidebarOpen, setSidebarOpen, currentView }) {
 
   const fetchNotifications = async () => {
     try {
-      console.log("Fetching notifications for recipientId:", currentUser.id);
       const res = await apiClient.get(`/notifications?recipientId=${currentUser.id}`);
 
       // Filter notifications for staff: only show COMPLAINT_FILED type
@@ -25,15 +24,14 @@ export default function Header({ sidebarOpen, setSidebarOpen, currentView }) {
 
       setNotifications(filteredNotifications);
       setUnreadCount(filteredNotifications.filter(n => !n.isRead).length);
-    } catch (e) {
-      console.error('Failed to fetch notifications', e);
+    } catch {
+      console.error('Failed to load notifications.');
     }
   };
 
   const markAsRead = async (notification) => {
-    const id = notification.id || notification.notifId;
+    const id = notification.notifId;
     if (!id) {
-      console.error("Notification ID missing", notification);
       return;
     }
     try {
@@ -48,19 +46,17 @@ export default function Header({ sidebarOpen, setSidebarOpen, currentView }) {
       } else {
         navigate('/records');
       }
-    } catch (e) {
-      console.error('Failed to mark as read:', e.response?.data || e.message);
+    } catch {
+      console.error('Failed to mark notification as read.');
     }
   };
 
   const clearAllNotifications = async () => {
     try {
-      console.log("Clearing notifications for recipientId:", currentUser.id);
-      const response = await apiClient.delete(`/notifications/clear?recipientId=${currentUser.id}`);
-      console.log("Clear response:", response);
+      await apiClient.delete(`/notifications/clear?recipientId=${currentUser.id}`);
       await fetchNotifications();
-    } catch (e) {
-      console.error('Failed to clear notifications:', e.response?.data || e.message);
+    } catch {
+      console.error('Failed to clear notifications.');
     }
   };
 
@@ -110,7 +106,7 @@ export default function Header({ sidebarOpen, setSidebarOpen, currentView }) {
                 <div>
                   {notifications.map(n => (
                     <div
-                      key={n.id || n.notifId}
+                      key={n.notifId}
                       className={`p-3 border-b last:border-0 hover:bg-gray-50 cursor-pointer ${!(n.isRead || n.read) ? 'bg-blue-50' : ''} ${n.type === 'COMPLAINT_FILED' ? 'border-l-4 border-red-500' : ''}`}
                       onClick={() => markAsRead(n)}
                     >

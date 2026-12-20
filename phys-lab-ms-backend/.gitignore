@@ -1,36 +1,17 @@
-HELP.md
+# Build
 target/
-.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
 
-### STS ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
+# Properties & Secrets
+application.properties
+application-*.properties
+!application.properties.example
+client_secret*.json
+*.pem
+*.key
+*.p12
+*.jks
 
-### IntelliJ IDEA ###
-.idea
-*.iws
-*.iml
-*.ipr
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
-
-### VS Code ###
+# IDEs & OS
+.idea/
 .vscode/
-
-### client secret
-client_secret_physlab.json
+.DS_Store

@@ -1,7 +1,9 @@
 // src/App.jsx
-import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
+import { FORBIDDEN_RESPONSE_EVENT } from './api/client';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import LoginPage from './pages/Login';
@@ -35,20 +37,6 @@ function AppLayout({ children, currentView, setCurrentView, sidebarOpen, setSide
   );
 }
 
-function PrivateRoute({ children }) {
-  const { currentUser, loading } = useAuth();
-
-  if (loading) {
-    return <div className="flex items-center justify-center h-screen">Loading...</div>;
-  }
-
-  if (!currentUser) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return children;
-}
-
 function RoleDashboard() {
   const { currentUser } = useAuth();
 
@@ -71,16 +59,31 @@ function RoleDashboard() {
 export default function AppRoot() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [currentView, setCurrentView] = useState('dashboard');
+  const [forbiddenMessage, setForbiddenMessage] = useState('');
+
+  useEffect(() => {
+    const showForbiddenMessage = () => setForbiddenMessage('You are not permitted to perform this action.');
+    window.addEventListener(FORBIDDEN_RESPONSE_EVENT, showForbiddenMessage);
+    return () => window.removeEventListener(FORBIDDEN_RESPONSE_EVENT, showForbiddenMessage);
+  }, []);
 
   return (
     <AuthProvider>
       <BrowserRouter>
+        {forbiddenMessage && (
+          <div role="alert" className="fixed top-4 right-4 z-[100] rounded border border-red-300 bg-red-50 px-4 py-3 text-red-700 shadow">
+            <span>{forbiddenMessage}</span>
+            <button type="button" className="ml-4 font-bold" onClick={() => setForbiddenMessage('')} aria-label="Dismiss">
+              x
+            </button>
+          </div>
+        )}
         <Routes>
           <Route path="/login" element={<LoginPage setCurrentView={setCurrentView} />} />
           <Route path="/oauth2/callback" element={<OAuth2Callback />} />
 
           <Route path="/*" element={
-            <PrivateRoute>
+            <ProtectedRoute>
               <AppLayout
                 currentView={currentView}
                 setCurrentView={setCurrentView}
@@ -89,28 +92,26 @@ export default function AppRoot() {
               >
                 <Routes>
                   <Route path="/" element={<RoleDashboard />} />
-                  <Route path="/students" element={<StudentsList />} />
-                  <Route path="/teachers" element={<TeachersPage />} />
-                  <Route path="/experiments" element={<ExperimentsList />} />
-                  <Route path="/complaints" element={<ComplaintsList />} />
-                  <Route path="/records" element={<RecordsPage />} />
-                  <Route path="/attendance" element={<AttendancePage />} />
-                  <Route path="/batches" element={<BatchesPage />} />
-                  <Route path="/sessions" element={<SessionsPage />} />
-                  <Route path="/calendar" element={<Calendar />} />
-                  <Route path="/reports" element={<Reports />} />
-
-                  {/* Teacher routes */}
-                  <Route path="/teacher/attendance" element={<TeacherAttendancePage />} />
-                  <Route path="/teacher/students" element={<TeacherStudentsPage />} />
-                  <Route path="/session-attendance/:sessionId" element={<SessionAttendance />} />
-                  <Route path="/session-experiment-records/:sessionId" element={<SessionExperimentRecords />} />
-                  <Route path="/assign-experiments/:sessionId" element={<AssignExperiments />} />
+                  <Route path="/students" element={<ProtectedRoute roles={['staff', 'teacher']}><StudentsList /></ProtectedRoute>} />
+                  <Route path="/teachers" element={<ProtectedRoute roles={['staff', 'teacher']}><TeachersPage /></ProtectedRoute>} />
+                  <Route path="/experiments" element={<ProtectedRoute roles={['staff', 'teacher', 'student']}><ExperimentsList /></ProtectedRoute>} />
+                  <Route path="/complaints" element={<ProtectedRoute roles={['staff', 'teacher', 'student']}><ComplaintsList /></ProtectedRoute>} />
+                  <Route path="/records" element={<ProtectedRoute roles={['staff', 'teacher', 'student']}><RecordsPage /></ProtectedRoute>} />
+                  <Route path="/attendance" element={<ProtectedRoute roles={['staff', 'teacher', 'student']}><AttendancePage /></ProtectedRoute>} />
+                  <Route path="/batches" element={<ProtectedRoute roles={['staff', 'teacher', 'student']}><BatchesPage /></ProtectedRoute>} />
+                  <Route path="/sessions" element={<ProtectedRoute roles={['staff', 'teacher']}><SessionsPage /></ProtectedRoute>} />
+                  <Route path="/calendar" element={<ProtectedRoute roles={['staff', 'teacher', 'student']}><Calendar /></ProtectedRoute>} />
+                  <Route path="/reports" element={<ProtectedRoute roles={['staff']}><Reports /></ProtectedRoute>} />
+                  <Route path="/teacher/attendance" element={<ProtectedRoute roles={['staff', 'teacher']}><TeacherAttendancePage /></ProtectedRoute>} />
+                  <Route path="/teacher/students" element={<ProtectedRoute roles={['staff', 'teacher']}><TeacherStudentsPage /></ProtectedRoute>} />
+                  <Route path="/session-attendance/:sessionId" element={<ProtectedRoute roles={['staff', 'teacher']}><SessionAttendance /></ProtectedRoute>} />
+                  <Route path="/session-experiment-records/:sessionId" element={<ProtectedRoute roles={['staff', 'teacher']}><SessionExperimentRecords /></ProtectedRoute>} />
+                  <Route path="/assign-experiments/:sessionId" element={<ProtectedRoute roles={['staff', 'teacher']}><AssignExperiments /></ProtectedRoute>} />
 
                   <Route path="*" element={<div className="p-6">Coming soon</div>} />
                 </Routes>
               </AppLayout>
-            </PrivateRoute>
+            </ProtectedRoute>
           } />
         </Routes>
       </BrowserRouter>

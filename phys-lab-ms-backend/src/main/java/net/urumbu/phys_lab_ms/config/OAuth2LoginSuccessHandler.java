@@ -4,6 +4,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import net.urumbu.phys_lab_ms.dto.LoginResponse;
 import net.urumbu.phys_lab_ms.entity.Staff;
 import net.urumbu.phys_lab_ms.entity.Student;
 import net.urumbu.phys_lab_ms.entity.Teacher;
@@ -12,6 +14,9 @@ import net.urumbu.phys_lab_ms.repository.StaffRepository;
 import net.urumbu.phys_lab_ms.repository.StudentRepository;
 import net.urumbu.phys_lab_ms.repository.TeacherRepository;
 import net.urumbu.phys_lab_ms.repository.UserCalendarTokenRepository;
+import net.urumbu.phys_lab_ms.service.JwtService;
+import net.urumbu.phys_lab_ms.service.OAuth2CodeStore;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
@@ -25,6 +30,7 @@ import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Optional;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
@@ -34,6 +40,11 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
     private final StaffRepository staffRepository;
     private final UserCalendarTokenRepository calendarTokenRepository;
     private final OAuth2AuthorizedClientService authorizedClientService;
+    private final JwtService jwtService;
+    private final OAuth2CodeStore oAuth2CodeStore;
+
+    @Value("${app.frontend.url:http://localhost:5173}")
+    private String frontendUrl;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
@@ -41,12 +52,13 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
         OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
         String email = (String) oAuth2User.getAttribute("email");
         String name = (String) oAuth2User.getAttribute("name");
+        Boolean emailVerified = oAuth2User.getAttribute("email_verified");
 
-        // Check if email is null
-        if (email == null || email.isEmpty()) {
-            String errorUrl = UriComponentsBuilder.fromUriString("http://localhost:5173/login")
-                .queryParam("error", "no_email")
-                .queryParam("message", "Email not provided by Google.")
+        // Check if email is null or unverified
+        if (email == null || email.isEmpty() || !Boolean.TRUE.equals(emailVerified)) {
+            String errorUrl = UriComponentsBuilder.fromUriString(frontendUrl + "/login")
+                .queryParam("error", "unverified_email")
+                .queryParam("message", "A verified Google email is required.")
                 .build().toUriString();
             getRedirectStrategy().sendRedirect(request, response, errorUrl);
             return;
@@ -97,9 +109,16 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
             return;
         }
 
-        // Generate token
-        String tokenData = role + ":" + userId;
-        String token = Base64.getEncoder().encodeToString(tokenData.getBytes());
+        // Generate JWT and store short-lived one-time code (no JWT in query string)
+        String token = jwtService.generateToken(userId, role, normalizedEmail, name);
+        LoginResponse loginResponse = LoginResponse.builder()
+                .token(token)
+                .role(role)
+                .id(userId)
+                .name(name)
+                .email(normalizedEmail)
+                .build();
+        String code = oAuth2CodeStore.createCode(loginResponse);
 
         // Store OAuth tokens for Calendar API access
         try {
@@ -135,16 +154,12 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
             }
         } catch (Exception e) {
             // Log but don't fail login if token storage fails
-            System.err.println("Failed to store OAuth tokens: " + e.getMessage());
+            log.warn("Failed to store OAuth calendar tokens: {}", e.getMessage());
         }
 
-        // Redirect to frontend with token and user info
-        String redirectUrl = UriComponentsBuilder.fromUriString("http://localhost:5173/oauth2/callback")
-            .queryParam("token", token)
-            .queryParam("role", role)
-            .queryParam("id", userId)
-            .queryParam("name", name)
-            .queryParam("email", email)
+        // Redirect to frontend with short-lived one-time code (no JWT in query string)
+        String redirectUrl = UriComponentsBuilder.fromUriString(frontendUrl + "/oauth2/callback")
+            .queryParam("code", code)
             .build().toUriString();
 
         getRedirectStrategy().sendRedirect(request, response, redirectUrl);

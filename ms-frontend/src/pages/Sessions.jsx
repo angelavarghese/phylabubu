@@ -26,7 +26,6 @@ export default function TeacherSessions() {
         setSessions(response.data || []);
       } catch (err) {
         setError(err.message || "Failed to fetch sessions");
-        console.error(err);
       } finally {
         setLoading(false);
       }
@@ -44,7 +43,6 @@ export default function TeacherSessions() {
           setBatches(all);
         }
       } catch (e) {
-        console.warn('Failed to load batches', e);
         // If unauthorized, show friendly message in UI by storing error state
         setBatches([]);
         setError('Failed to load batches');
@@ -69,7 +67,6 @@ export default function TeacherSessions() {
         setBatches(all);
       }
     } catch (e) {
-      console.warn('Retry failed to load batches', e);
       setBatchesError('Failed to load batches (retry)');
     }
   };
@@ -81,14 +78,13 @@ export default function TeacherSessions() {
       const payload = { batchId: parseInt(startBatch), sessionDate: startDate };
       const resp = await apiClient.post('/sessions', payload);
       const newSession = resp.data;
-      if (newSession && (newSession.sessionId || newSession.id)) {
-        const id = newSession.sessionId || newSession.id;
+      if (newSession?.sessionId) {
+        const id = newSession.sessionId;
         navigate(`/session-attendance/${id}`);
       } else {
         alert('Session created but no ID returned');
       }
     } catch (err) {
-      console.error('Failed to start session', err);
       alert('Failed to start session');
     } finally {
       setLoading(false);
@@ -158,7 +154,7 @@ export default function TeacherSessions() {
             .filter(session => !filterBatch || String(session.batchId) === String(filterBatch))
             .map((session) => (
             <div
-              key={session.sessionId || session.id}
+              key={session.sessionId}
               className="bg-white p-6 rounded-lg shadow hover:shadow-lg transition"
             >
               <h2 className="text-xl font-semibold text-indigo-700 mb-2">
@@ -176,7 +172,7 @@ export default function TeacherSessions() {
 
               <button
                 onClick={() => {
-                  const id = session.sessionId || session.id;
+                  const id = session.sessionId;
                   if (id) navigate(`/session-attendance/${id}`);
                   else alert('No session id available');
                 }}
@@ -184,10 +180,10 @@ export default function TeacherSessions() {
               >
                 View Details
               </button>
-              {currentUser?.role === 'teacher' && (
+              {['teacher', 'staff'].includes(currentUser?.role) && (
                 <button
                   onClick={() => {
-                    const id = session.sessionId || session.id;
+                    const id = session.sessionId;
                     if (id) navigate(`/session-experiment-records/${id}`);
                     else alert('No session id available');
                   }}
@@ -196,17 +192,16 @@ export default function TeacherSessions() {
                   View Experiment Records
                 </button>
               )}
-              {currentUser?.role === 'teacher' && (
+              {['teacher', 'staff'].includes(currentUser?.role) && (
                 <button
                   onClick={async () => {
-                    const id = session.sessionId || session.id;
+                    const id = session.sessionId;
                     if (!id) return alert('No session id available');
                     if (!confirm('Delete this session and its attendance records?')) return;
                     try {
                       await apiClient.delete(`/sessions/${id}`);
-                      setSessions(prev => prev.filter(s => (s.sessionId || s.id) !== id));
+                      setSessions(prev => prev.filter(s => s.sessionId !== id));
                     } catch (e) {
-                      console.error('Failed to delete session', e);
                       alert('Failed to delete session');
                     }
                   }}

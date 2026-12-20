@@ -1,5 +1,6 @@
 package net.urumbu.phys_lab_ms.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -14,6 +15,7 @@ import java.time.LocalTime;
 @AllArgsConstructor
 @Builder
 public class AttendanceSessionDto {
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long sessionId;
     private Long batchId;
     private LocalDate sessionDate;

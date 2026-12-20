@@ -8,6 +8,7 @@ export default function Calendar() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [batches, setBatches] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [batchesError, setBatchesError] = useState('');
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -19,10 +20,11 @@ export default function Calendar() {
 
   useEffect(() => {
     if (currentUser?.role === 'teacher') {
-      // Fetch teacher's batches
-      apiClient.get(`/batches?teacherId=${currentUser.id}`)
-        .then(res => setBatches(res.data || []))
-        .catch(e => console.error('Failed to fetch batches', e));
+      apiClient.get('/batches')
+        .then(res => setBatches((res.data || []).filter(batch =>
+          String(batch.teacherId) === String(currentUser.id)
+        )))
+        .catch(() => setBatchesError('Failed to load batches.'));
     }
   }, [currentUser]);
 
@@ -48,8 +50,7 @@ export default function Calendar() {
       setShowCreateModal(false);
       setFormData({ title: '', description: '', batchId: '', date: '', startTime: '', endTime: '' });
     } catch (error) {
-      console.error('Failed to create lab test', error);
-      alert(error.response?.data?.message || 'Failed to schedule lab test. Please ensure you have authorized Google Calendar access by logging in with Google.');
+      alert('Failed to schedule lab test. Please ensure you have authorized Google Calendar access by logging in with Google.');
     } finally {
       setLoading(false);
     }
@@ -72,6 +73,7 @@ export default function Calendar() {
           </button>
         )}
       </div>
+      {batchesError && <p role="alert" className="mb-4 text-red-600">{batchesError}</p>}
 
       {/* Google Calendar Access */}
       <div className="bg-white rounded-lg shadow p-6">

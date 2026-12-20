@@ -17,7 +17,6 @@ public class AttendanceSessionMapper {
 
     public static AttendanceSession mapToEntity(AttendanceSessionDto sessionDto) {
         return AttendanceSession.builder()
-                .sessionId(sessionDto.getSessionId())
                 .sessionDate(sessionDto.getSessionDate())
                 .startTime(sessionDto.getStartTime())
                 .endTime(sessionDto.getEndTime())

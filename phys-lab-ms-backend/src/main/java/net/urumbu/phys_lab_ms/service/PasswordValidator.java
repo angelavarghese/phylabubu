@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class PasswordValidator {
 
-    private static final int MIN_LENGTH = 8;
+    private static final int MIN_LENGTH = 10;
     private static final int MAX_LENGTH = 128;
 
     /**

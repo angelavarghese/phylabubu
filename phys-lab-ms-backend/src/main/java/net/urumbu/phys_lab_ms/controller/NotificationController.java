@@ -2,12 +2,13 @@ package net.urumbu.phys_lab_ms.controller;
 
 import lombok.AllArgsConstructor;
 import net.urumbu.phys_lab_ms.dto.NotificationDto;
+import net.urumbu.phys_lab_ms.service.AuthzService;
 import net.urumbu.phys_lab_ms.service.NotificationService;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Collections;
 import java.util.List;
 
 @RestController
@@ -15,32 +16,43 @@ import java.util.List;
 @AllArgsConstructor
 public class NotificationController {
     private final NotificationService notificationService;
+    private final AuthzService authz;
 
     @GetMapping
-    public List<NotificationDto> getUserNotifications(@RequestParam(required = false) Long recipientId) {
-        if (recipientId == null) {
-            // Handle the case where recipientId is not provided
-            return Collections.emptyList();
+    @PreAuthorize("@authz.canListNotifications(#recipientId, authentication)")
+    public List<NotificationDto> getUserNotifications(
+            @RequestParam(required = false) Long recipientId,
+            Authentication authentication) {
+        List<NotificationDto> notifications;
+        if (authz.isStaff(authentication) && recipientId == null) {
+            notifications = notificationService.getAllNotifications();
+        } else {
+            Long effectiveRecipientId = recipientId != null
+                    ? recipientId : authz.currentUserId(authentication);
+            notifications = notificationService.getNotificationsForUser(effectiveRecipientId);
         }
-        return notificationService.getNotificationsForUser(recipientId);
+        return notifications.stream()
+                .filter(notification -> authz.canReadNotification(notification, authentication))
+                .toList();
     }
 
-
     @PutMapping("/{id}/read")
+    @PreAuthorize("@authz.canAccessNotification(#id, authentication)")
     public void markAsRead(@PathVariable Long id) {
         notificationService.markAsRead(id);
     }
 
-
     @DeleteMapping("/clear")
-    public ResponseEntity<?> clearAllNotifications(@RequestParam Long recipientId) {
-        try {
+    @PreAuthorize("@authz.canClearNotifications(#recipientId, authentication)")
+    public ResponseEntity<Void> clearAllNotifications(
+            @RequestParam Long recipientId,
+            Authentication authentication) {
+        if (authz.isStaff(authentication)) {
             notificationService.clearNotificationsForUser(recipientId);
-            return ResponseEntity.ok().build();
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to clear notifications: " + e.getMessage());
+        } else {
+            notificationService.clearNotificationsForUser(
+                    recipientId, authz.allowedNotificationTypes(authentication));
         }
+        return ResponseEntity.noContent().build();
     }
-
-
 }

@@ -12,11 +12,16 @@ import net.urumbu.phys_lab_ms.repository.StaffRepository;
 import net.urumbu.phys_lab_ms.repository.StudentRepository;
 import net.urumbu.phys_lab_ms.repository.TeacherRepository;
 import net.urumbu.phys_lab_ms.service.AuthService;
+import net.urumbu.phys_lab_ms.service.ActivationTokenService;
+import net.urumbu.phys_lab_ms.service.JwtService;
 import net.urumbu.phys_lab_ms.service.PasswordValidator;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Base64;
+import java.time.Instant;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @RequiredArgsConstructor
@@ -27,21 +32,63 @@ public class AuthServiceImpl implements AuthService {
     private final StaffRepository staffRepository;
     private final PasswordEncoder passwordEncoder;
     private final PasswordValidator passwordValidator;
+    private final JwtService jwtService;
+    private final ActivationTokenService activationTokenService;
+
+    private static final int MAX_FAILED_ATTEMPTS = 5;
+    private static final long LOCK_DURATION_SECONDS = 300; // 5 minutes
+    private record FailedAttempt(int count, Instant lockedUntil) {}
+    private final Map<String, FailedAttempt> loginAttempts = new ConcurrentHashMap<>();
 
     @Override
     public LoginResponse login(LoginRequest request) {
-        String role = request.getRole().toLowerCase();
-        
-        switch (role) {
-            case "student":
-                return loginStudent(request);
-            case "teacher":
-                return loginTeacher(request);
-            case "staff":
-                return loginStaff(request);
-            default:
-                throw new IllegalArgumentException("Invalid role: " + role);
+        if (request == null || request.getRole() == null) {
+            throw new IllegalArgumentException("Invalid credentials");
         }
+        String role = request.getRole().toLowerCase();
+        String attemptKey = role + ":" + (request.getUsername() != null ? request.getUsername().toLowerCase() : "");
+
+        FailedAttempt attempt = loginAttempts.get(attemptKey);
+        if (attempt != null && attempt.lockedUntil() != null) {
+            if (Instant.now().isBefore(attempt.lockedUntil())) {
+                throw new IllegalArgumentException("Too many failed login attempts. Please try again later.");
+            }
+            loginAttempts.remove(attemptKey);
+        }
+
+        try {
+            LoginResponse response;
+            switch (role) {
+                case "student":
+                    response = loginStudent(request);
+                    break;
+                case "teacher":
+                    response = loginTeacher(request);
+                    break;
+                case "staff":
+                    response = loginStaff(request);
+                    break;
+                default:
+                    throw new IllegalArgumentException("Invalid credentials");
+            }
+            loginAttempts.remove(attemptKey);
+            return response;
+        } catch (IllegalArgumentException e) {
+            if (!"PASSWORD_NOT_SET".equals(e.getMessage())) {
+                recordFailedAttempt(attemptKey);
+            }
+            throw e;
+        }
+    }
+
+    private void recordFailedAttempt(String key) {
+        loginAttempts.compute(key, (k, existing) -> {
+            int nextCount = (existing == null) ? 1 : existing.count() + 1;
+            Instant lockedUntil = nextCount >= MAX_FAILED_ATTEMPTS
+                    ? Instant.now().plusSeconds(LOCK_DURATION_SECONDS)
+                    : null;
+            return new FailedAttempt(nextCount, lockedUntil);
+        });
     }
 
     private LoginResponse loginStudent(LoginRequest request) {
@@ -51,6 +98,8 @@ public class AuthServiceImpl implements AuthService {
 
         // Check if password is not set (first login)
         if (student.getPassword() == null || student.getPassword().isEmpty()) {
+            activationTokenService.sendActivationToken(
+                    "student", student.getStudentId(), student.getStudentEmail(), student.getStudentName());
             throw new IllegalArgumentException("PASSWORD_NOT_SET");
         }
 
@@ -58,7 +107,7 @@ public class AuthServiceImpl implements AuthService {
             throw new IllegalArgumentException("Invalid credentials");
         }
 
-        String token = generateToken("student", student.getStudentId());
+        String token = jwtService.generateToken(student.getStudentId(), "student", student.getStudentEmail(), student.getStudentName());
         return LoginResponse.builder()
             .token(token)
             .role("student")
@@ -75,6 +124,8 @@ public class AuthServiceImpl implements AuthService {
 
         // Check if password is not set (first login)
         if (teacher.getPassword() == null || teacher.getPassword().isEmpty()) {
+            activationTokenService.sendActivationToken(
+                    "teacher", teacher.getTeacherId(), teacher.getTeacherEmail(), teacher.getTeacherName());
             throw new IllegalArgumentException("PASSWORD_NOT_SET");
         }
 
@@ -82,7 +133,7 @@ public class AuthServiceImpl implements AuthService {
             throw new IllegalArgumentException("Invalid credentials");
         }
 
-        String token = generateToken("teacher", teacher.getTeacherId());
+        String token = jwtService.generateToken(teacher.getTeacherId(), "teacher", teacher.getTeacherEmail(), teacher.getTeacherName());
         return LoginResponse.builder()
             .token(token)
             .role("teacher")
@@ -99,6 +150,8 @@ public class AuthServiceImpl implements AuthService {
 
         // Check if password is not set (first login)
         if (staff.getPassword() == null || staff.getPassword().isEmpty()) {
+            activationTokenService.sendActivationToken(
+                    "staff", staff.getStaffId(), staff.getStaffEmail(), staff.getStaffName());
             throw new IllegalArgumentException("PASSWORD_NOT_SET");
         }
 
@@ -106,7 +159,7 @@ public class AuthServiceImpl implements AuthService {
             throw new IllegalArgumentException("Invalid credentials");
         }
 
-        String token = generateToken("staff", staff.getStaffId());
+        String token = jwtService.generateToken(staff.getStaffId(), "staff", staff.getStaffEmail(), staff.getStaffName());
         return LoginResponse.builder()
             .token(token)
             .role("staff")
@@ -114,11 +167,6 @@ public class AuthServiceImpl implements AuthService {
             .name(staff.getStaffName())
             .email(staff.getStaffEmail())
             .build();
-    }
-
-    private String generateToken(String role, Long id) {
-        String tokenData = role + ":" + id;
-        return "Bearer " + Base64.getEncoder().encodeToString(tokenData.getBytes());
     }
 
     @Override
@@ -161,19 +209,22 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional
     public SetPasswordResponse setPasswordFirstTime(SetPasswordRequest request) {
-        // Validate password format
+        if (request == null) {
+            return new SetPasswordResponse(false, "Invalid password request.");
+        }
+        if (request.getRole() == null || request.getUsername() == null) {
+            return new SetPasswordResponse(false, "Username and role are required.");
+        }
         String validationError = passwordValidator.validatePasswordWithUsername(
-            request.getPassword(), 
+            request.getPassword(),
             request.getUsername()
         );
-        
         if (validationError != null) {
             return new SetPasswordResponse(false, validationError);
         }
-
         String role = request.getRole().toLowerCase();
-        String hashedPassword = passwordEncoder.encode(request.getPassword());
 
         try {
             switch (role) {
@@ -182,17 +233,10 @@ public class AuthServiceImpl implements AuthService {
                         .or(() -> studentRepository.findByStudentEmail(request.getUsername()))
                         .orElseThrow(() -> new IllegalArgumentException("Student not found"));
                     
-                    // If password exists, verify old password for reset
-                    if (student.getPassword() != null && !student.getPassword().isEmpty()) {
-                        if (request.getOldPassword() == null || request.getOldPassword().isEmpty()) {
-                            return new SetPasswordResponse(false, "Old password is required to update password.");
-                        }
-                        if (!passwordEncoder.matches(request.getOldPassword(), student.getPassword())) {
-                            return new SetPasswordResponse(false, "Old password is incorrect.");
-                        }
-                    }
-                    
-                    student.setPassword(hashedPassword);
+                    SetPasswordResponse studentGate = checkPasswordChange(
+                            "student", student.getStudentId(), student.getPassword(), request);
+                    if (studentGate != null) return studentGate;
+                    student.setPassword(passwordEncoder.encode(request.getPassword()));
                     studentRepository.save(student);
                     return new SetPasswordResponse(true, "Password set successfully. You can now login.");
 
@@ -201,17 +245,10 @@ public class AuthServiceImpl implements AuthService {
                         .or(() -> teacherRepository.findByTeacherEmail(request.getUsername()))
                         .orElseThrow(() -> new IllegalArgumentException("Teacher not found"));
                     
-                    // If password exists, verify old password for reset
-                    if (teacher.getPassword() != null && !teacher.getPassword().isEmpty()) {
-                        if (request.getOldPassword() == null || request.getOldPassword().isEmpty()) {
-                            return new SetPasswordResponse(false, "Old password is required to update password.");
-                        }
-                        if (!passwordEncoder.matches(request.getOldPassword(), teacher.getPassword())) {
-                            return new SetPasswordResponse(false, "Old password is incorrect.");
-                        }
-                    }
-                    
-                    teacher.setPassword(hashedPassword);
+                    SetPasswordResponse teacherGate = checkPasswordChange(
+                            "teacher", teacher.getTeacherId(), teacher.getPassword(), request);
+                    if (teacherGate != null) return teacherGate;
+                    teacher.setPassword(passwordEncoder.encode(request.getPassword()));
                     teacherRepository.save(teacher);
                     return new SetPasswordResponse(true, "Password set successfully. You can now login.");
 
@@ -220,17 +257,10 @@ public class AuthServiceImpl implements AuthService {
                         .or(() -> staffRepository.findByStaffEmail(request.getUsername()))
                         .orElseThrow(() -> new IllegalArgumentException("Staff not found"));
                     
-                    // If password exists, verify old password for reset
-                    if (staff.getPassword() != null && !staff.getPassword().isEmpty()) {
-                        if (request.getOldPassword() == null || request.getOldPassword().isEmpty()) {
-                            return new SetPasswordResponse(false, "Old password is required to update password.");
-                        }
-                        if (!passwordEncoder.matches(request.getOldPassword(), staff.getPassword())) {
-                            return new SetPasswordResponse(false, "Old password is incorrect.");
-                        }
-                    }
-                    
-                    staff.setPassword(hashedPassword);
+                    SetPasswordResponse staffGate = checkPasswordChange(
+                            "staff", staff.getStaffId(), staff.getPassword(), request);
+                    if (staffGate != null) return staffGate;
+                    staff.setPassword(passwordEncoder.encode(request.getPassword()));
                     staffRepository.save(staff);
                     return new SetPasswordResponse(true, "Password set successfully. You can now login.");
 
@@ -240,5 +270,25 @@ public class AuthServiceImpl implements AuthService {
         } catch (IllegalArgumentException e) {
             return new SetPasswordResponse(false, e.getMessage());
         }
+    }
+
+    private SetPasswordResponse checkPasswordChange(
+            String role,
+            Long userId,
+            String currentPassword,
+            SetPasswordRequest request) {
+        if (currentPassword != null && !currentPassword.isEmpty()) {
+            if (request.getOldPassword() == null || request.getOldPassword().isEmpty()) {
+                return new SetPasswordResponse(false, "Old password is required to update password.");
+            }
+            if (!passwordEncoder.matches(request.getOldPassword(), currentPassword)) {
+                return new SetPasswordResponse(false, "Old password is incorrect.");
+            }
+            return null;
+        }
+        if (!activationTokenService.consume(request.getActivationToken(), role, userId)) {
+            return new SetPasswordResponse(false, "A valid activation code is required to set the first password.");
+        }
+        return null;
     }
 }

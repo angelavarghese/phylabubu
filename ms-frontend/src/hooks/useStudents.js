@@ -20,7 +20,6 @@ export const useTeacherStudents = (batchId) => {
         setStudents(response.data);
       } catch (err) {
         setError(err.message || 'Failed to fetch students');
-        console.error(err);
       } finally {
         setLoading(false);
       }
@@ -49,7 +48,6 @@ export const useAllStudents = () => {
         setStudents(response.data);
       } catch (err) {
         setError(err.message || 'Failed to fetch students');
-        console.error(err);
       } finally {
         setLoading(false);
       }

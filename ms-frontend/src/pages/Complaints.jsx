@@ -28,13 +28,12 @@ export default function ComplaintsList() {
       await createComplaint({
         ...formData,
         studentId: currentUser?.id,
-        complaintDate: new Date().toISOString(),
+        complaintDate: new Date().toISOString().slice(0, 19),
         status: 'pending',
       });
       setFormData({ apparatusName: '', description: '' });
       setShowForm(false);
     } catch (err) {
-      console.error('Failed to create complaint:', err);
     } finally {
       setSubmitting(false);
     }
@@ -47,7 +46,6 @@ export default function ComplaintsList() {
       // Reload to reflect changes since we don't have access to the hook's state setter
       window.location.reload();
     } catch (err) {
-      console.error('Failed to resolve complaint:', err);
       alert('Failed to resolve complaint');
     }
   };
@@ -120,7 +118,7 @@ export default function ComplaintsList() {
                   }`}>
                     {complaint.status}
                   </span>
-                  {currentUser?.role === 'staff' && complaint.status === 'pending' && (
+                  {['staff', 'teacher'].includes(currentUser?.role) && complaint.status === 'pending' && (
                     <button onClick={() => handleResolve(complaint.complaintId)} className="ml-4 text-green-600 hover:text-green-800" title="Mark as Resolved">
                       <CheckCircle className="w-6 h-6" />
                     </button>

@@ -1,25 +1,28 @@
 spring.application.name=phys-lab-ms
-spring.datasource.url=jdbc:postgresql://localhost:5432/phys-lab-ms
-spring.datasource.username=postgres
-spring.datasource.password=1234
-spring.jpa.hibernate.ddl-auto=update
 
-# CHANGE THIS LINE TEMPORARILY:
-#spring.jpa.hibernate.ddl-auto=create-drop
+# Database
+spring.datasource.url=${DB_URL:jdbc:postgresql://localhost:5432/phys-lab-ms}
+spring.datasource.username=${DB_USERNAME:postgres}
+spring.datasource.password=${DB_PASSWORD:changeme}
+# Use "update" for local dev only; keep "validate" in production
+spring.jpa.hibernate.ddl-auto=validate
 
-
-spring.security.user.name=${DB_USERNAME}
-spring.security.user.password=${DB_USER_PASSWORD}
-
+# Mail
 spring.mail.host=smtp.gmail.com
 spring.mail.port=587
-spring.mail.username=${EMAIL_ID}
-spring.mail.password=${EMAIL_PASSWORD} 
+spring.mail.username=${MAIL_USERNAME}
+spring.mail.password=${MAIL_PASSWORD}
 spring.mail.properties.mail.smtp.auth=true
 spring.mail.properties.mail.smtp.starttls.enable=true
+app.mail.from=${MAIL_FROM}
+
+# JWT & Frontend
+jwt.secret=${JWT_SECRET}
+app.jwt.expiration-minutes=${JWT_EXPIRATION_MINUTES:60}
+app.frontend.url=${APP_FRONTEND_URL:http://localhost:5173}
+app.cors.allowed-origins=${CORS_ALLOWED_ORIGINS:http://localhost:5173}
 
 # Google OAuth2 Configuration
-# Credentials from: C:\Users\angel\PersonalProjects\phylabubu\client_secret_physlab.json
 spring.security.oauth2.client.registration.google.client-id=${GOOGLE_CLIENT_ID}
 spring.security.oauth2.client.registration.google.client-secret=${GOOGLE_CLIENT_SECRET}
 spring.security.oauth2.client.registration.google.scope=profile,email,https://www.googleapis.com/auth/calendar

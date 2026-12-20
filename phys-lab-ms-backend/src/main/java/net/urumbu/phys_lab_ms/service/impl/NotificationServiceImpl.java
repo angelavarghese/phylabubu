@@ -38,6 +38,13 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
+    public List<NotificationDto> getAllNotifications() {
+        return notificationRepository.findAllByOrderByCreatedAtDesc().stream()
+                .map(NotificationMapper::mapToDto)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     public void markAsRead(Long notificationId) {
         notificationRepository.findById(notificationId).ifPresent(n -> {
             n.setRead(true);
@@ -51,8 +58,11 @@ public class NotificationServiceImpl implements NotificationService {
         notificationRepository.deleteByRecipientId(recipientId);
     }
 
-
-
-
-
+    @Override
+    @Transactional
+    public void clearNotificationsForUser(Long recipientId, List<String> types) {
+        if (types != null && !types.isEmpty()) {
+            notificationRepository.deleteByRecipientIdAndTypeIn(recipientId, types);
+        }
+    }
 }

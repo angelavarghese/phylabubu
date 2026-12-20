@@ -3,18 +3,37 @@ import React, { useState, useEffect } from 'react';
 import { Calendar, Loader } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useAttendanceSession } from '../hooks/useAttendance';
-import { useTeacherStudents } from '../hooks/useStudents';
 import { useNavigate } from 'react-router-dom';
+import apiClient from '../api/client';
 
 export default function TeacherAttendance() {
   const { currentUser } = useAuth();
   const [batchId, setBatchId] = useState(null);
+  const [teacherBatches, setTeacherBatches] = useState([]);
+  const [batchesError, setBatchesError] = useState('');
   const [sessionDate, setSessionDate] = useState(new Date().toISOString().split('T')[0]);
   const navigate = useNavigate();
-  const { batches: teacherBatches } = currentUser || {};
 
   const { startSession, loading, error } = useAttendanceSession();
-  // students will be fetched on the SessionAttendance page after session creation
+
+  useEffect(() => {
+    let active = true;
+    apiClient.get('/batches')
+      .then(({ data }) => {
+        if (!active) return;
+        const batches = data || [];
+        setTeacherBatches(currentUser?.role === 'teacher'
+          ? batches.filter(batch => String(batch.teacherId) === String(currentUser.id))
+          : batches);
+      })
+      .catch(() => {
+        if (active) setBatchesError('Failed to load batches.');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.id, currentUser?.role]);
 
   useEffect(() => {
     if (!batchId && Array.isArray(teacherBatches) && teacherBatches.length > 0) {
@@ -33,44 +52,14 @@ export default function TeacherAttendance() {
         batchId: parseInt(batchId),
         sessionDate: sessionDate,
       });
-      const id = newSession.sessionId || newSession.id;
+      const id = newSession.sessionId;
       if (id) {
         navigate(`/session-attendance/${id}`);
       } else {
         alert('Session created but no ID returned');
       }
     } catch (err) {
-      console.error('Failed to start session:', err);
       alert('Failed to start session');
-    }
-  };
-
-  const handleMarkChange = (studentId, status) => {
-    setAttendanceMarks((prev) => ({
-      ...prev,
-      [studentId]: status,
-    }));
-  };
-
-  const handleSubmitMarks = async (e) => {
-    e.preventDefault();
-    if (!sessionId || Object.keys(attendanceMarks).length === 0) {
-      alert('No marks to submit');
-      return;
-    }
-    try {
-      const recordsToUpdate = records.map((record) => ({
-        ...record,
-        status: attendanceMarks[record.studentId] || 'present',
-      }));
-      await updateAttendanceMarks(recordsToUpdate);
-      alert('Attendance marked successfully!');
-      setSessionId(null);
-      setBatchId(null);
-      setAttendanceMarks({});
-    } catch (err) {
-      console.error('Failed to submit marks:', err);
-      alert('Failed to submit marks');
     }
   };
 
@@ -80,6 +69,8 @@ export default function TeacherAttendance() {
         <Calendar className="w-6 h-6 text-indigo-600" />
         Start New Session
       </h1>
+      {batchesError && <p role="alert" className="mb-4 text-red-600">{batchesError}</p>}
+      {error && <p role="alert" className="mb-4 text-red-600">{error}</p>}
 
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <h2 className="text-lg font-bold mb-4">Start New Session</h2>

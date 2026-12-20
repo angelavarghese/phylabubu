@@ -38,7 +38,6 @@ export default function AttendancePage() {
         }
       } catch (err) {
         setError(err.message || "Failed to fetch attendance records");
-        console.error(err);
       } finally {
         setLoading(false);
       }
@@ -85,13 +84,13 @@ export default function AttendancePage() {
             </thead>
             <tbody>
               {records.map((entry) => (
-                <tr key={entry.id} className="border-b hover:bg-gray-50">
+                <tr key={`${entry.sessionId}-${entry.studentId}`} className="border-b hover:bg-gray-50">
                   <td className="p-3">{entry.sessionId}</td>
                   <td
                     className={`p-3 font-medium ${
-                      entry.status === "present"
+                      String(entry.status).toLowerCase() === "present"
                         ? "text-green-600"
-                        : entry.status === "absent"
+                        : String(entry.status).toLowerCase() === "absent"
                         ? "text-red-600"
                         : "text-gray-600"
                     }`}
@@ -101,8 +100,6 @@ export default function AttendancePage() {
                   <td className="p-3 text-gray-600">
                     {sessionDates[entry.sessionId]
                       ? new Date(sessionDates[entry.sessionId]).toLocaleDateString()
-                      : entry.sessionDate
-                      ? new Date(entry.sessionDate).toLocaleDateString()
                       : 'Unknown'
                     }
                   </td>

@@ -1,16 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Loader, CheckCircle, XCircle, Mail } from 'lucide-react';
+import { Loader, Mail } from 'lucide-react';
 import { useAttendanceSession } from '../hooks/useAttendance';
 import apiClient from '../api/client';
 
 export default function SessionAttendance() {
   const { sessionId } = useParams();
   const navigate = useNavigate();
-  const { records, loading, error, fetchSessionRecords, updateAttendanceRecord } = useAttendanceSession();
-  const { deleteAttendanceRecords } = useAttendanceSession();
+  const { records, loading, error, fetchSessionRecords, updateAttendanceRecord, deleteAttendanceRecords } = useAttendanceSession();
   const [localMarks, setLocalMarks] = useState({});
   const [assignedExperiments, setAssignedExperiments] = useState({});
+  const [experimentsError, setExperimentsError] = useState('');
 
   useEffect(() => {
     if (!sessionId) return;
@@ -18,22 +18,25 @@ export default function SessionAttendance() {
       const marks = {};
       (data || []).forEach(r => { marks[r.studentId] = r.status; });
       setLocalMarks(marks);
-    }).catch((e) => console.error(e));
+    }).catch(() => {});
 
-    // Fetch assigned experiments for this session
-    apiClient.get(`/records?sessionId=${sessionId}`)
-      .then(res => {
+    Promise.all([
+      apiClient.get('/experiment-records', { params: { sessionId } }),
+      apiClient.get('/experiments_list')
+    ])
+      .then(([recordsResponse, experimentsResponse]) => {
         const grouped = {};
-        (res.data || []).forEach(rec => {
+        const experimentNames = new Map((experimentsResponse.data || []).map(exp => [exp.expId, exp.expName]));
+        (recordsResponse.data || []).forEach(rec => {
           if (!grouped[rec.studentId]) {
             grouped[rec.studentId] = { names: [], ids: [] };
           }
-          grouped[rec.studentId].names.push(rec.expName);
+          grouped[rec.studentId].names.push(experimentNames.get(rec.expId) || `Experiment ${rec.expId}`);
           grouped[rec.studentId].ids.push(rec.expId);
         });
         setAssignedExperiments(grouped);
       })
-      .catch(e => console.error("Failed to fetch experiments", e));
+      .catch(() => setExperimentsError('Failed to load assigned experiments.'));
   }, [sessionId]);
 
   const toggleMark = async (studentId) => {
@@ -53,7 +56,6 @@ export default function SessionAttendance() {
       await apiClient.post(`/sessions/${sessionId}/notify`);
       alert('Reminders sent successfully');
     } catch (e) {
-      console.error(e);
       alert('Failed to send reminders');
     }
   };
@@ -84,6 +86,9 @@ export default function SessionAttendance() {
       {error && (
         <div className="text-red-600">{error}</div>
       )}
+      {experimentsError && (
+        <div className="text-red-600">{experimentsError}</div>
+      )}
 
       {!loading && (!records || records.length === 0) && (
         <div className="text-gray-600">No attendance records for this session.</div>
@@ -113,7 +118,6 @@ export default function SessionAttendance() {
                       try {
                         await deleteAttendanceRecords([{ sessionId: parseInt(sessionId), studentId: r.studentId }]);
                       } catch (e) {
-                        console.error('Failed to delete record', e);
                         alert('Failed to delete attendance record');
                       }
                     }}

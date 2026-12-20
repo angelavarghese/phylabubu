@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import apiClient from '../api/client';
@@ -7,69 +7,50 @@ export default function OAuth2Callback() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { login } = useAuth();
+  const callbackStarted = useRef(false);
 
   useEffect(() => {
+    if (callbackStarted.current) return;
+    callbackStarted.current = true;
+
     const handleCallback = async () => {
-      const token = searchParams.get('token');
-      const role = searchParams.get('role');
-      const id = searchParams.get('id');
-      const name = searchParams.get('name');
-      const email = searchParams.get('email');
+      const code = searchParams.get('code');
       const error = searchParams.get('error');
-      const message = searchParams.get('message');
+      window.history.replaceState(window.history.state, '', window.location.pathname);
 
       if (error) {
-        alert(message || 'OAuth login failed');
-        navigate('/login');
+        alert('Google sign-in failed. Please try again.');
+        navigate('/login', { replace: true });
         return;
       }
 
-      if (!token || !role || !id) {
-        alert('Invalid OAuth response');
-        navigate('/login');
+      if (!code) {
+        alert('Google sign-in failed. Please try again.');
+        navigate('/login', { replace: true });
         return;
       }
 
       try {
-        // Set token in localStorage FIRST so apiClient can use it
-        localStorage.setItem('token', `Bearer ${token}`);
-        
-        let user = {
+        const exchangeResp = await apiClient.post('/auth/oauth2/exchange', { code });
+        const { token, role, id, name, email } = exchangeResp.data;
+
+        if (!token || !role || !id) {
+          alert('Google sign-in failed. Please try again.');
+          navigate('/login', { replace: true });
+          return;
+        }
+
+        const user = {
           role,
           name,
-          id: parseInt(id),
+          id,
           email
         };
-
-        // Fetch additional data for teacher (batches)
-        if (role === 'teacher') {
-          try {
-            const batchesResp = await apiClient.get('/batches');
-            const myBatches = (batchesResp.data || []).filter(b =>
-              String(b.teacherId) === String(id)
-            );
-            user.batches = myBatches;
-          } catch (err) {
-            console.warn('Failed to fetch batches:', err);
-          }
-        }
-
-        // Fetch additional data for student (batchId)
-        if (role === 'student') {
-          try {
-            const studentResp = await apiClient.get(`/students/${id}`);
-            user.batchId = studentResp.data.batchId;
-          } catch (err) {
-            console.warn('Failed to fetch student batch:', err);
-          }
-        }
-
-        login(user);
-        navigate('/');
-      } catch (err) {
-        console.error('OAuth callback error:', err);
-        alert('Failed to complete OAuth login');
-        navigate('/login');
+        login(token, user);
+        navigate('/', { replace: true });
+      } catch {
+        alert('Google sign-in failed. Please try again.');
+        navigate('/login', { replace: true });
       }
     };
 

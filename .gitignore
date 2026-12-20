@@ -1,3 +1,26 @@
-.idea
-client_secret_physlab.json
+# IDEs & Editors
+.idea/
+.vscode/
+*.iml
+
+# Build & Cache
+.vite/
+node_modules/
+dist/
+target/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
 application.properties
+application-*.properties
+!application.properties.example
+client_secret*.json
+*.pem
+*.key
+*.p12
+*.jks
+
+# OS
+.DS_Store

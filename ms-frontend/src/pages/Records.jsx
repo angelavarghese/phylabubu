@@ -18,7 +18,7 @@ export default function RecordsPage() {
     setLoading(true);
     setError(null);
     try {
-      if (currentUser?.role === 'teacher') {
+      if (['teacher', 'staff'].includes(currentUser?.role)) {
         const [recordsRes, expsRes, studentsRes] = await Promise.all([
           apiClient.get('/experiment-records'),
           apiClient.get('/experiments_list'),
@@ -39,7 +39,6 @@ export default function RecordsPage() {
       }
     } catch (err) {
       setError(err.message || 'Failed to fetch records');
-      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -63,38 +62,6 @@ export default function RecordsPage() {
 
   const closeDetails = () => setSelected(null);
 
-  const toggleStatus = async (newStatus) => {
-    if (!selected || updating) return;
-    if (selected.record.status === 'VERIFIED') {
-      setError('This record has been verified by the teacher and cannot be modified.');
-      return;
-    }
-    const { record } = selected;
-    const payload = {
-      sessionId: record.sessionId,
-      studentId: record.studentId,
-      expId: record.expId,
-      status: newStatus,
-    };
-    try {
-      setUpdating(true);
-      await apiClient.put('/experiment-records', payload);
-      // update local state
-      setRecords(prev => prev.map(r => {
-        if (r.sessionId === record.sessionId && r.studentId === record.studentId && r.expId === record.expId) {
-          return { ...r, status: newStatus };
-        }
-        return r;
-      }));
-      setSelected(prev => prev ? ({ ...prev, record: { ...prev.record, status: newStatus } }) : prev);
-    } catch (err) {
-      console.error('Failed to update record', err);
-      setError('Failed to update record');
-    } finally {
-      setUpdating(false);
-    }
-  };
-
   const verifyRecord = async () => {
     if (!selected || updating) return;
     const { record } = selected;
@@ -115,7 +82,6 @@ export default function RecordsPage() {
       ));
       setSelected(null);
     } catch (err) {
-      console.error('Failed to verify record', err);
       setError('Failed to verify record');
     } finally {
       setUpdating(false);
@@ -126,7 +92,7 @@ export default function RecordsPage() {
     <div className="p-6">
       <h1 className="text-2xl font-semibold mb-6 flex items-center gap-2">
         <FileText className="w-6 h-6 text-indigo-600" />
-        {currentUser?.role === 'teacher' ? 'Pending Verifications' : 'My Records'}
+        {['teacher', 'staff'].includes(currentUser?.role) ? 'Pending Verifications' : 'My Records'}
       </h1>
 
       {loading && (
@@ -144,7 +110,7 @@ export default function RecordsPage() {
       )}
 
       {!loading && records.length === 0 ? (
-        <p className="text-gray-600">{currentUser?.role === 'teacher' ? 'No pending verifications.' : 'No records available.'}</p>
+        <p className="text-gray-600">{['teacher', 'staff'].includes(currentUser?.role) ? 'No pending verifications.' : 'No records available.'}</p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {!loading && records.map((record) => {
@@ -158,7 +124,7 @@ export default function RecordsPage() {
                 <h2 className="font-semibold text-lg">
                   {exp ? exp.expName : `Exp ${record.expId}`}
                 </h2>
-                {currentUser?.role === 'teacher' && (
+                {['teacher', 'staff'].includes(currentUser?.role) && (
                   <p className="text-indigo-700 font-medium">{getStudentName(record.studentId)}</p>
                 )}
                 <p className="text-gray-700 mt-2">
@@ -184,7 +150,7 @@ export default function RecordsPage() {
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-xl font-bold">{selected.exp ? selected.exp.expName : `Experiment ${selected.record.expId}`}</h2>
-                {currentUser?.role === 'teacher' && (
+                {['teacher', 'staff'].includes(currentUser?.role) && (
                   <p className="text-lg text-indigo-700 font-medium">{getStudentName(selected.record.studentId)}</p>
                 )}
                 <p className="text-sm text-gray-600">Session {selected.record.sessionId}</p>
@@ -203,7 +169,7 @@ export default function RecordsPage() {
             </div>
 
             <div className="mt-6 flex items-center justify-end gap-3">
-              {currentUser?.role === 'teacher' ? (
+              {['teacher', 'staff'].includes(currentUser?.role) ? (
                 <button
                   onClick={verifyRecord}
                   disabled={updating}
@@ -215,23 +181,7 @@ export default function RecordsPage() {
                 <div className="flex items-center gap-3">
                   <span className="px-3 py-1 rounded bg-green-50 text-green-800 font-medium">Verified</span>
                 </div>
-              ) : selected.record.status !== 'COMPLETED' ? (
-                <button
-                  onClick={() => toggleStatus('COMPLETED')}
-                  disabled={updating}
-                  className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-60"
-                >
-                  {updating ? 'Updating...' : 'Mark Completed'}
-                </button>
-              ) : (
-                <button
-                  onClick={() => toggleStatus('PENDING')}
-                  disabled={updating}
-                  className="px-4 py-2 bg-yellow-500 text-white rounded hover:bg-yellow-600 disabled:opacity-60"
-                >
-                  {updating ? 'Updating...' : 'Mark Pending'}
-                </button>
-              )}
+              ) : null}
               <button onClick={closeDetails} className="px-4 py-2 border rounded">Close</button>
             </div>
           </div>

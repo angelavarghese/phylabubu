@@ -2,33 +2,44 @@ import React, { useState } from 'react';
 import { BookOpen, Eye, EyeOff } from 'lucide-react';
 import apiClient from '../api/client';
 
-export default function SetPasswordPage({ username, role, onPasswordSet }) {
+export default function SetPasswordPage({ username, role, onPasswordSet, activationRequired = false }) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [oldPassword, setOldPassword] = useState('');
+  const [activationToken, setActivationToken] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showOldPassword, setShowOldPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [requiresOldPassword, setRequiresOldPassword] = useState(false);
+  const [requiresActivation, setRequiresActivation] = useState(activationRequired);
+
+  const containsSequence = (value) => {
+    for (let index = 0; index < value.length - 2; index += 1) {
+      const first = value.charCodeAt(index);
+      const second = value.charCodeAt(index + 1);
+      const third = value.charCodeAt(index + 2);
+      if ((first + 1 === second && second + 1 === third) ||
+          (first - 1 === second && second - 1 === third)) {
+        return true;
+      }
+    }
+    return false;
+  };
 
   const passwordRequirements = [
-    { label: 'At least 8 characters', regex: /.{8,}/ },
-    { label: 'One uppercase letter (A-Z)', regex: /[A-Z]/ },
-    { label: 'One lowercase letter (a-z)', regex: /[a-z]/ },
-    { label: 'One digit (0-9)', regex: /[0-9]/ },
-    { label: 'One special character (!@#$%^&*)', regex: /[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/ },
-    { label: 'No sequential characters (abc, 123)', check: (pwd) => !/(012|123|234|345|456|567|678|789|890|abc|bcd|cde|def|efg|fgh|ghi|hij|ijk|jkl|klm|lmn|mno|nop|opq|pqr|qrs|rst|stu|tuv|uvw|vwx|wxy|xyz)/i.test(pwd) },
-    { label: 'Cannot contain your username', check: (pwd) => !pwd.toLowerCase().includes(username.toLowerCase()) }
+    { label: 'At least 10 characters', check: (value) => value.length >= 10 },
+    { label: 'No more than 128 characters', check: (value) => value.length <= 128 },
+    { label: 'One uppercase letter (A-Z)', check: (value) => /[A-Z]/.test(value) },
+    { label: 'One lowercase letter (a-z)', check: (value) => /[a-z]/.test(value) },
+    { label: 'One digit (0-9)', check: (value) => /[0-9]/.test(value) },
+    { label: 'One special character (!@#$%^&*()_+-=[]{}|;:,.<>?)', check: (value) => /[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/.test(value) },
+    { label: 'No three consecutive ascending or descending characters', check: (value) => !containsSequence(value) },
+    { label: 'Cannot contain your username', check: (value) => !value.toLowerCase().includes((username || '').toLowerCase()) }
   ];
 
-  const checkRequirement = (requirement) => {
-    if (requirement.regex) {
-      return requirement.regex.test(password);
-    }
-    return requirement.check(password);
-  };
+  const checkRequirement = (requirement) => requirement.check(password);
 
   const allRequirementsMet = passwordRequirements.every(req => checkRequirement(req));
   const passwordsMatch = password === confirmPassword && password.length > 0;
@@ -59,18 +70,23 @@ export default function SetPasswordPage({ username, role, onPasswordSet }) {
       if (oldPassword) {
         payload.oldPassword = oldPassword;
       }
+      if (!requiresOldPassword && activationToken.trim()) {
+        payload.activationToken = activationToken.trim();
+      }
 
-      const response = await apiClient.post('/auth/set-password', payload);
+      await apiClient.post('/auth/set-password', payload);
 
       onPasswordSet();
     } catch (err) {
-      console.error('Set password error:', err);
-      const msg = err.response?.data?.message || 'Failed to set password';
-      setError(msg);
+      const message = err.response?.data?.message || '';
+      setError('Unable to set password. Check the requirements and try again.');
       
       // If server says old password is required, show the field
-      if (msg.toLowerCase().includes('old password is required')) {
+      if (message.toLowerCase().includes('old password is required')) {
         setRequiresOldPassword(true);
+      }
+      if (message.toLowerCase().includes('activation code')) {
+        setRequiresActivation(true);
       }
     } finally {
       setLoading(false);
@@ -93,6 +109,21 @@ export default function SetPasswordPage({ username, role, onPasswordSet }) {
         )}
 
         <form onSubmit={handleSetPassword}>
+          {!requiresOldPassword && requiresActivation && (
+            <div className="mb-4">
+              <label className="block text-gray-700 mb-2">Email activation code</label>
+              <input
+                type="text"
+                value={activationToken}
+                onChange={(e) => setActivationToken(e.target.value)}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="Enter the code sent to your email"
+                autoComplete="one-time-code"
+                required
+              />
+            </div>
+          )}
+
           {requiresOldPassword && (
             <div className="mb-4">
               <label className="block text-gray-700 mb-2">Current Password</label>
@@ -181,7 +212,9 @@ export default function SetPasswordPage({ username, role, onPasswordSet }) {
 
           <button
             type="submit"
-            disabled={!allRequirementsMet || !passwordsMatch || loading || (requiresOldPassword && !oldPassword)}
+            disabled={!allRequirementsMet || !passwordsMatch || loading ||
+              (requiresOldPassword && !oldPassword) ||
+              (requiresActivation && !activationToken.trim())}
             className="w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 transition duration-200 disabled:bg-gray-400 disabled:cursor-not-allowed"
           >
             {loading ? (requiresOldPassword ? 'Resetting...' : 'Setting Password...') : (requiresOldPassword ? 'Reset Password' : 'Set Password')}

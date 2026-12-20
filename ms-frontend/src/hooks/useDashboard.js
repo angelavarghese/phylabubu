@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import apiClient from '../api/client';
+import { useAuth } from '../context/AuthContext';
 
 export default function useDashboard() {
+  const { currentUser } = useAuth();
   const [counts, setCounts] = useState({ students: 0, teachers: 0, batches: 0, pendingComplaints: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -14,18 +16,17 @@ export default function useDashboard() {
       try {
         const countsPartial = { students: 0, teachers: 0, batches: 0, pendingComplaints: 0 };
 
-        try {
-          const studentsRes = await apiClient.get('/students');
-          countsPartial.students = Array.isArray(studentsRes.data) ? studentsRes.data.length : 0;
-        } catch (e) {
-          console.warn('Failed to fetch students for dashboard', e.message || e);
-        }
-
-        try {
-          const teachersRes = await apiClient.get('/teachers');
-          countsPartial.teachers = Array.isArray(teachersRes.data) ? teachersRes.data.length : 0;
-        } catch (e) {
-          console.warn('Failed to fetch teachers for dashboard', e.message || e);
+        if (['staff', 'teacher'].includes(currentUser?.role)) {
+          try {
+            const [studentsRes, teachersRes] = await Promise.all([
+              apiClient.get('/students'),
+              apiClient.get('/teachers')
+            ]);
+            countsPartial.students = Array.isArray(studentsRes.data) ? studentsRes.data.length : 0;
+            countsPartial.teachers = Array.isArray(teachersRes.data) ? teachersRes.data.length : 0;
+          } catch (e) {
+            console.warn('Failed to fetch people for dashboard', e.message || e);
+          }
         }
 
         try {
@@ -56,7 +57,7 @@ export default function useDashboard() {
 
     fetchAll();
     return () => { mounted = false; };
-  }, []);
+  }, [currentUser?.role]);
 
   return { counts, loading, error };
 }

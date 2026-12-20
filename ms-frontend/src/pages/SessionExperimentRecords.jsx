@@ -39,7 +39,6 @@ export default function SessionExperimentRecords() {
         setStudents(studentsRes.data || []);
       } catch (err) {
         setError(err.message || 'Failed to load experiment records');
-        console.error(err);
       } finally {
         setLoading(false);
       }
@@ -71,7 +70,6 @@ export default function SessionExperimentRecords() {
       await apiClient.put('/experiment-records/verify', payload);
       setRecords(prev => prev.map(r => (makeKey(r) === key ? { ...r, status: 'VERIFIED' } : r)));
     } catch (e) {
-      console.error('Failed to verify record', e);
       setError('Failed to verify record');
     } finally {
       setVerifyingKeys(prev => prev.filter(k => k !== key));
@@ -168,7 +166,7 @@ export default function SessionExperimentRecords() {
                   <td className="px-4 py-3">
                     {record.status === 'VERIFIED' ? (
                       <span className="px-2 py-1 rounded text-xs font-medium bg-green-50 text-green-800">Verified</span>
-                    ) : record.status === 'COMPLETED' && currentUser?.role === 'teacher' ? (
+                    ) : record.status === 'COMPLETED' && ['teacher', 'staff'].includes(currentUser?.role) ? (
                       <button
                         onClick={() => verifyRecord(record)}
                         disabled={isVerifying(record)}

@@ -52,7 +52,7 @@ export const useComplaints = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await apiClient.patch(`/complaints/${complaintId}`, resolutionData);
+      const response = await apiClient.put(`/complaints/${complaintId}`, resolutionData);
       setComplaints(
         complaints.map((c) => (c.complaintId === complaintId ? response.data : c))
       );

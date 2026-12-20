@@ -26,11 +26,6 @@ public class StudentMapper {
             batch.setBatchId(studentDto.getBatchId());
         }
 
-        Student student = new Student();
-        if (studentDto.getStudentId() != null) {
-            student.setStudentId(studentDto.getStudentId());
-        }
-
         return Student.builder()
 //                .studentId(studentDto.getStudentId())
                 .studentName((studentDto.getStudentName()))

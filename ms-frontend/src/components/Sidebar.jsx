@@ -2,11 +2,10 @@
 import React from 'react';
 import {
   Home, BookOpen, FileText, Calendar, AlertCircle,
-  Users, ClipboardList, LogOut
+  Users, ClipboardList, LogOut, Mail
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Mail } from 'lucide-react';
 import apiClient from '../api/client';
 export default function Sidebar({ sidebarOpen }) {
   const { currentUser, logout } = useAuth();
@@ -29,7 +28,6 @@ export default function Sidebar({ sidebarOpen }) {
       { icon: Calendar, label: 'Calendar', path: '/calendar' },
       { icon: FileText, label: 'Review Records', path: '/records' },
       { icon: BookOpen, label: 'Experiments', path: '/experiments' },
-      { icon: FileText, label: 'Reports', path: '/reports' },
     ],
     staff: [
       { icon: Home, label: 'Dashboard', path: '/' },
@@ -39,6 +37,7 @@ export default function Sidebar({ sidebarOpen }) {
       { icon: Calendar, label: 'Calendar', path: '/calendar' },
       { icon: AlertCircle, label: 'Complaints', path: '/complaints' },
       { icon: FileText, label: 'Reports', path: '/reports' },
+      { icon: Mail, label: 'Send Reminders', action: true },
     ],
   };
 
@@ -47,10 +46,7 @@ export default function Sidebar({ sidebarOpen }) {
   const handleSendReminders = async () => {
     try {
       const res = await apiClient.get('/batches');
-      const myBatches = (res.data || []).filter(b => {
-        const tId = b.teacher?.teacherId || b.teacher?.id || b.teacherId;
-        return tId && String(tId) === String(currentUser.id);
-      });
+      const myBatches = res.data || [];
 
       if (myBatches.length === 0) {
         alert('No batches found for your account.');
@@ -63,7 +59,7 @@ export default function Sidebar({ sidebarOpen }) {
           selectedBatchId = myBatches[0].batchId;
         }
       } else {
-        const batchOptions = myBatches.map(b => `ID: ${b.batchId} - ${b.batchName}`).join('\n');
+        const batchOptions = myBatches.map(b => `ID: ${b.batchId} - ${b.batchNo} ${b.branch}`).join('\n');
         const input = prompt(`Please enter the Batch ID to send reminders:\n${batchOptions}`);
         if (input) {
            const found = myBatches.find(b => String(b.batchId) === input.trim());
@@ -77,7 +73,6 @@ export default function Sidebar({ sidebarOpen }) {
         alert('Reminders sent successfully.');
       }
     } catch (e) {
-      console.error(e);
       alert('Failed to process request.');
     }
   };
@@ -99,23 +94,13 @@ export default function Sidebar({ sidebarOpen }) {
           {items.map((item, index) => (
             <button
               key={index}
-              onClick={() => navigate(item.path)}
+              onClick={() => item.action ? handleSendReminders() : navigate(item.path)}
               className="w-full flex items-center px-4 py-3 mb-2 rounded-lg hover:bg-indigo-800 transition duration-200"
             >
               <item.icon className="w-5 h-5 mr-3" />
               {item.label}
             </button>
           ))}
-
-          {currentUser?.role === 'teacher' && (
-            <button
-              onClick={handleSendReminders}
-              className="w-full flex items-center px-4 py-3 mb-2 rounded-lg hover:bg-indigo-800 transition duration-200"
-            >
-              <Mail className="w-5 h-5 mr-3" />
-              Send Reminders
-            </button>
-          )}
 
           <button
             onClick={() => { logout(); navigate('/login'); }}

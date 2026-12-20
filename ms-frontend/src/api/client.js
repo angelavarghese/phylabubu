@@ -1,8 +1,10 @@
 import axios from 'axios';
-import { useAuth } from '../context/AuthContext';
 
-// Create axios instance with default config
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
+const API_ORIGIN = new URL(API_BASE_URL, window.location.origin).origin;
+export const GOOGLE_OAUTH_URL = `${API_ORIGIN}/oauth2/authorization/google`;
+export const AUTH_SESSION_EXPIRED_EVENT = 'app:auth-session-expired';
+export const FORBIDDEN_RESPONSE_EVENT = 'app:forbidden-response';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -14,12 +16,9 @@ const apiClient = axios.create({
 // Add request interceptor to include auth token
 apiClient.interceptors.request.use(
   (config) => {
-    console.log('[API Client] Request:', config.baseURL + config.url);
-    
-    // Try to get token from localStorage (context is not available in interceptor)
-    const token = localStorage.getItem('authToken');
+    const token = sessionStorage.getItem('authToken');
     if (token) {
-      config.headers.Authorization = token;
+      config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
@@ -30,9 +29,18 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Do not automatically redirect on 401 here; let components handle auth state.
-    if (error.response?.status === 401) {
-      console.warn('[API Client] Unauthorized (401) response received');
+    const status = error.response?.status;
+    const code = error.response?.data?.code;
+
+    if (status === 401) {
+      sessionStorage.removeItem('authToken');
+      sessionStorage.removeItem('user');
+      window.dispatchEvent(new Event(AUTH_SESSION_EXPIRED_EVENT));
+      if (window.location.pathname !== '/login') {
+        window.location.replace('/login');
+      }
+    } else if (status === 403 && code !== 'PASSWORD_NOT_SET') {
+      window.dispatchEvent(new Event(FORBIDDEN_RESPONSE_EVENT));
     }
     return Promise.reject(error);
   }

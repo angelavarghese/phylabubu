@@ -2,8 +2,10 @@
 import React, { useState, useEffect } from 'react';
 import { Loader, AlertCircle } from 'lucide-react';
 import apiClient from '../api/client';
+import { useAuth } from '../context/AuthContext';
 
-export default function ExperimentsList({ currentUser }) {
+export default function ExperimentsList() {
+  const { currentUser } = useAuth();
   const [experiments, setExperiments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -31,7 +33,7 @@ export default function ExperimentsList({ currentUser }) {
       <div className="bg-white rounded-lg shadow">
         <div className="p-6 border-b flex items-center justify-between">
           <h2 className="text-2xl font-bold">Experiments</h2>
-          {currentUser?.role === 'teacher' && (
+          {currentUser?.role === 'staff' && (
             <button className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
               Create Experiment
             </button>
@@ -73,11 +75,6 @@ export default function ExperimentsList({ currentUser }) {
                       📹 Watch Video Guide
                     </a>
                   </div>
-                )}
-                {currentUser?.role === 'student' && (
-                  <button className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 w-full">
-                    Submit Record
-                  </button>
                 )}
               </div>
             ))}

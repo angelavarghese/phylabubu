@@ -31,10 +31,7 @@ export default function Reports() {
       
       // Filter batches for teachers
       if (currentUser?.role === 'teacher') {
-        batchList = batchList.filter(b => {
-          const teacherId = b.teacher?.teacherId || b.teacherId;
-          return teacherId && String(teacherId) === String(currentUser.id);
-        });
+        batchList = batchList.filter(batch => String(batch.teacherId) === String(currentUser.id));
       }
       
       setBatches(batchList);
@@ -171,7 +168,7 @@ export default function Reports() {
               <option value="">-- Select Batch --</option>
               {batches.map(batch => (
                 <option key={batch.batchId} value={batch.batchId}>
-                  {batch.batchName || `Batch ${batch.batchId}`}
+                  {batch.batchNo ? `${batch.batchNo} - ${batch.branch}` : `Batch ${batch.batchId}`}
                 </option>
               ))}
             </select>

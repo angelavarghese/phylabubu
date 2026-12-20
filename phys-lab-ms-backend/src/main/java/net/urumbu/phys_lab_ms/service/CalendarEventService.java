@@ -33,6 +33,10 @@ public class CalendarEventService {
         // Validate batch exists
         Batch batch = batchRepository.findById(eventDto.getBatchId())
             .orElseThrow(() -> new ResourceNotFoundException("Batch not found: " + eventDto.getBatchId()));
+        Long calendarOwnerId = batch.getTeacher() != null ? batch.getTeacher().getTeacherId() : null;
+        if (calendarOwnerId == null) {
+            throw new IllegalStateException("Batch has no assigned teacher");
+        }
         
         // Get all students in this batch
         List<Student> students = studentRepository.findByBatch(batch);
@@ -47,7 +51,7 @@ public class CalendarEventService {
         
         // Create event in Google Calendar
         String googleEventId = googleCalendarService.createLabTestEvent(
-            eventDto.getCreatedByTeacherId(),
+            calendarOwnerId,
             eventDto.getTitle(),
             eventDto.getDescription(),
             eventDto.getStartDateTime(),
@@ -63,7 +67,7 @@ public class CalendarEventService {
             .description(eventDto.getDescription())
             .startDateTime(eventDto.getStartDateTime())
             .endDateTime(eventDto.getEndDateTime())
-            .createdByTeacherId(eventDto.getCreatedByTeacherId())
+            .createdByTeacherId(calendarOwnerId)
             .googleEventId(googleEventId)
             .status("ACTIVE")
             .createdAt(LocalDateTime.now())
@@ -116,6 +120,13 @@ public class CalendarEventService {
     public List<CalendarEventDto> getEventsForTeacher(Long teacherId) {
         return calendarEventRepository.findByCreatedByTeacherIdAndStatus(teacherId, "ACTIVE")
             .stream()
+            .map(this::mapToDto)
+            .collect(Collectors.toList());
+    }
+
+    public List<CalendarEventDto> getAllActiveEvents() {
+        return calendarEventRepository.findAll().stream()
+            .filter(event -> "ACTIVE".equals(event.getStatus()))
             .map(this::mapToDto)
             .collect(Collectors.toList());
     }

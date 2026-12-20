@@ -7,9 +7,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Collection;
 
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
     List<Notification> findByRecipientIdOrderByCreatedAtDesc(Long recipientId);
+    List<Notification> findAllByOrderByCreatedAtDesc();
+    void deleteByRecipientIdAndTypeIn(Long recipientId, Collection<String> types);
     // NotificationRepository.java
     @Modifying
     @Query("DELETE FROM Notification n WHERE n.recipientId = :recipientId")
